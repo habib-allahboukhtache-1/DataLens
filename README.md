@@ -115,12 +115,17 @@ Copy the `.env.example` files (never commit a real `.env`):
 
 - `backend/.env` — port, CORS origins, data/database/storage paths, upload cap,
   cleaning preview limits (`CLEANING_PREVIEW_DEFAULT_LIMIT` = 20,
-  `CLEANING_PREVIEW_MAX_LIMIT` = 100, `CLEANING_MAX_OPERATIONS` = 200).
+  `CLEANING_PREVIEW_MAX_LIMIT` = 100, `CLEANING_MAX_OPERATIONS` = 200) and ML
+  limits (`ML_MAX_MODELS_PER_EXPERIMENT` = 6, `ML_MAX_ROWS` = 100000,
+  `ML_MAX_FEATURE_COLUMNS` = 200, `ML_MAX_MISSING_TARGET_FRACTION` = 0.25,
+  `ML_MAX_TRAINING_SECONDS` = 120, `ML_PREDICTIONS_DEFAULT_PAGE_SIZE` = 25,
+  `ML_PREDICTIONS_MAX_PAGE_SIZE` = 200, `ML_PREDICT_MAX_BATCH_SIZE` = 200).
 - `frontend/.env.local` — `NEXT_PUBLIC_API_BASE_URL`.
 
-Uploaded and generated files live in `backend/storage/datasets/` and metadata
-in `backend/data/workbench.db`. Both are git-ignored — never commit datasets,
-generated outputs or databases.
+Uploaded and generated files live in `backend/storage/datasets/`, trained ML
+artifacts in `backend/storage/ml_artifacts/` and metadata in
+`backend/data/workbench.db`. All are git-ignored — never commit datasets,
+generated outputs, model artifacts or databases.
 
 ## Cleaning operations
 
