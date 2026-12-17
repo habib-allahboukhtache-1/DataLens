@@ -1,6 +1,14 @@
 "use client";
 
-import { BarChart3, Database, FlaskConical, LayoutDashboard, Settings, Table2 } from "lucide-react";
+import {
+  BarChart3,
+  Database,
+  FlaskConical,
+  LayoutDashboard,
+  Settings,
+  Table2,
+  Wand2,
+} from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
@@ -19,6 +27,7 @@ const WORKSPACE: NavItem[] = [
   { label: "Overview", href: "/", icon: LayoutDashboard },
   { label: "Datasets", href: "/datasets", icon: Table2 },
   { label: "Analysis", href: "/analysis", icon: BarChart3 },
+  { label: "Cleaning", href: "/cleaning", icon: Wand2 },
   { label: "ML Lab", icon: FlaskConical, planned: true },
 ];
 
@@ -113,9 +122,9 @@ export function Sidebar() {
       </nav>
 
       <div className="px-5 py-4 text-[11px] leading-relaxed text-slate-400">
-        CSV ingestion is live.
+        CSV ingestion, profiling &amp; cleaning are live.
         <br />
-        Profiling &amp; ML arrive in later milestones.
+        ML Lab arrives in a later milestone.
       </div>
     </div>
   );
