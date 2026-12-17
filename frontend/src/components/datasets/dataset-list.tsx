@@ -3,6 +3,7 @@
 import { ChevronRight, FileSpreadsheet } from "lucide-react";
 import Link from "next/link";
 
+import { Badge } from "@/components/ui/badge";
 import type { DatasetListItem } from "@/lib/api/types";
 import { formatBytes, formatDate, formatInt } from "@/lib/utils";
 
@@ -36,11 +37,20 @@ export function DatasetList({
             </span>
 
             <span className="min-w-0 flex-1">
-              <span className="block truncate text-sm font-medium text-foreground group-hover:text-primary">
-                {dataset.original_filename}
+              <span className="flex min-w-0 items-center gap-2">
+                <span className="truncate text-sm font-medium text-foreground group-hover:text-primary">
+                  {dataset.original_filename}
+                </span>
+                {dataset.source_dataset_id ? (
+                  <Badge variant="success" className="shrink-0">
+                    Cleaned
+                  </Badge>
+                ) : null}
               </span>
               <span className="mt-0.5 block text-xs text-muted-foreground">
-                Uploaded {formatDate(dataset.created_at)}
+                {dataset.source_dataset_id
+                  ? `Generated ${formatDate(dataset.created_at)} from a cleaning pipeline`
+                  : `Uploaded ${formatDate(dataset.created_at)}`}
               </span>
             </span>
 
