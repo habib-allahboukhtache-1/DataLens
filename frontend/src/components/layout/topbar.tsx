@@ -18,6 +18,11 @@ function useBreadcrumbs(pathname: string): { label: string; href?: string }[] {
     ];
   if (pathname === "/analysis") return [{ label: "Analysis" }];
   if (pathname === "/cleaning") return [{ label: "Cleaning" }];
+  if (pathname === "/ml") return [{ label: "ML Lab" }];
+  if (pathname === "/ml/new")
+    return [{ label: "ML Lab", href: "/ml" }, { label: "New experiment" }];
+  if (pathname.startsWith("/ml/experiments/"))
+    return [{ label: "ML Lab", href: "/ml" }, { label: "Experiment" }];
   if (pathname.startsWith("/datasets/") && pathname.endsWith("/cleaning"))
     return [
       { label: "Datasets", href: "/datasets" },
