@@ -26,6 +26,8 @@ class DatasetListItemOut(BaseModel):
     row_count: int
     column_count: int
     created_at: datetime | None
+    source_dataset_id: str | None = None
+    source_pipeline_id: str | None = None
 
 
 class DatasetDetailOut(DatasetListItemOut):
@@ -49,6 +51,8 @@ def to_list_item(record: DatasetRecord) -> DatasetListItemOut:
         row_count=record.row_count,
         column_count=record.column_count,
         created_at=record.created_at,
+        source_dataset_id=record.source_dataset_id,
+        source_pipeline_id=record.source_pipeline_id,
     )
 
 

@@ -45,6 +45,11 @@ class Settings(BaseSettings):
     profile_cache_size: int = 8
     distribution_cache_size: int = 64
 
+    # Cleaning studio limits.
+    cleaning_preview_default_limit: int = 20
+    cleaning_preview_max_limit: int = 100
+    cleaning_max_operations: int = 200
+
     @property
     def cors_origin_list(self) -> list[str]:
         return [origin.strip() for origin in self.cors_origins.split(",") if origin.strip()]
