@@ -115,6 +115,16 @@ class DatasetService:
             raise ApiError(404, "dataset_not_found", "Dataset not found.")
         return record
 
+    def download(self, dataset_id: str) -> tuple[DatasetRecord, Path]:
+        record = self.get_dataset(dataset_id)
+        try:
+            path = self._storage.path_for(record.stored_filename)
+        except ValueError as exc:
+            raise ApiError(404, "dataset_file_missing", "Dataset file is missing.") from exc
+        if not path.is_file():
+            raise ApiError(404, "dataset_file_missing", "Dataset file is missing.")
+        return record, path
+
     def preview(self, dataset_id: str, offset: int, limit: int) -> dict:
         record = self.get_dataset(dataset_id)
         path = self._storage.path_for(record.stored_filename)
