@@ -1,0 +1,101 @@
+"use client";
+
+import { ChevronRight, Menu, Upload } from "lucide-react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+
+import { Button } from "@/components/ui/button";
+import { useHealth } from "@/lib/hooks/use-datasets";
+import { cn } from "@/lib/utils";
+
+function useBreadcrumbs(pathname: string): { label: string; href?: string }[] {
+  if (pathname === "/") return [{ label: "Overview" }];
+  if (pathname === "/datasets") return [{ label: "Datasets", href: "/datasets" }];
+  if (pathname === "/datasets/new")
+    return [
+      { label: "Datasets", href: "/datasets" },
+      { label: "Upload" },
+    ];
+  if (pathname.startsWith("/datasets/"))
+    return [
+      { label: "Datasets", href: "/datasets" },
+      { label: "Dataset detail" },
+    ];
+  return [{ label: "DataWorkbench" }];
+}
+
+function ApiStatus() {
+  const { status } = useHealth();
+  const online = status === "success";
+  const checking = status === "pending";
+
+  return (
+    <span
+      className="hidden items-center gap-1.5 text-xs text-muted-foreground sm:inline-flex"
+      title={online ? "Backend API is reachable" : "Backend API unreachable"}
+    >
+      <span
+        aria-hidden
+        className={cn(
+          "size-2 rounded-full",
+          online && "bg-success",
+          checking && "bg-warning",
+          status === "error" && "bg-error",
+        )}
+      />
+      {online ? "API online" : checking ? "Checking API…" : "API offline"}
+    </span>
+  );
+}
+
+export function Topbar({ onMenuClick }: { onMenuClick: () => void }) {
+  const pathname = usePathname();
+  const crumbs = useBreadcrumbs(pathname);
+
+  return (
+    <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-border bg-surface px-4 sm:px-6">
+      <Button
+        type="button"
+        variant="ghost"
+        size="icon"
+        className="lg:hidden"
+        onClick={onMenuClick}
+        aria-label="Open navigation menu"
+      >
+        <Menu />
+      </Button>
+
+      <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-1 text-sm">
+        {crumbs.map((crumb, index) => {
+          const isLast = index === crumbs.length - 1;
+          return (
+            <span key={`${crumb.label}-${index}`} className="flex items-center gap-1">
+              {index > 0 && (
+                <ChevronRight className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />
+              )}
+              {crumb.href && !isLast ? (
+                <Link href={crumb.href} className="text-muted-foreground hover:text-foreground">
+                  {crumb.label}
+                </Link>
+              ) : (
+                <span className={cn(isLast ? "font-medium text-foreground" : "text-muted-foreground")}>
+                  {crumb.label}
+                </span>
+              )}
+            </span>
+          );
+        })}
+      </nav>
+
+      <div className="ml-auto flex items-center gap-4">
+        <ApiStatus />
+        <Button asChild size="sm">
+          <Link href="/datasets/new">
+            <Upload aria-hidden />
+            Upload CSV
+          </Link>
+        </Button>
+      </div>
+    </header>
+  );
+}

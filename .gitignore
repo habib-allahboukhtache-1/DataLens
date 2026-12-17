@@ -1,0 +1,32 @@
+# Secrets / local env
+.env
+.env.local
+*.env
+!**/.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.venv/
+venv/
+
+# Backend runtime data (uploaded datasets + SQLite DB — never commit)
+backend/data/
+backend/storage/
+*.db
+*.sqlite3
+
+# Node / Next.js
+node_modules/
+.next/
+dist/
+out/
+.turbo/
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

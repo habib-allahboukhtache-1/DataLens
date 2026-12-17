@@ -1,0 +1,49 @@
+"""Application settings.
+
+All configuration comes from environment variables (or a local ``.env`` file).
+Paths are derived from the backend directory by default and can be overridden
+in tests / deployments via ``DATA_DIR`` and ``DATABASE_PATH``.
+"""
+
+from functools import lru_cache
+from pathlib import Path
+
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+BACKEND_DIR = Path(__file__).resolve().parents[2]
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(
+        env_file=str(BACKEND_DIR / ".env"), env_file_encoding="utf-8", extra="ignore"
+    )
+
+    app_name: str = "DataWorkbench API"
+    app_version: str = "0.1.0"
+    debug: bool = False
+    host: str = "127.0.0.1"
+    port: int = 8000
+
+    # Comma-separated list of allowed CORS origins for local development.
+    cors_origins: str = "http://localhost:3000,http://127.0.0.1:3000"
+
+    # Data locations (relative values are resolved against BACKEND_DIR).
+    data_dir: Path = BACKEND_DIR / "data"
+    database_path: Path = BACKEND_DIR / "data" / "workbench.db"
+    datasets_dir: Path = BACKEND_DIR / "storage" / "datasets"
+
+    # Upload limits.
+    max_upload_bytes: int = 50 * 1024 * 1024  # 50 MiB
+    allowed_extensions: tuple[str, ...] = (".csv",)
+
+    # Preview pagination hard cap (rows returned per request).
+    max_preview_limit: int = 500
+
+    @property
+    def cors_origin_list(self) -> list[str]:
+        return [origin.strip() for origin in self.cors_origins.split(",") if origin.strip()]
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()

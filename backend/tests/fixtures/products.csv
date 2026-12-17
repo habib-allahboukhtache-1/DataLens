@@ -1,0 +1,9 @@
+product,category,price,in_stock
+Laptop,Electronics,1299.00,true
+Desk Chair,Furniture,249.50,true
+Notebook,Stationery,4.99,true
+Monitor,Electronics,399.00,false
+Coffee Mug,Kitchen,12.00,true
+Backpack,Accessories,79.95,true
+Desk Lamp,Furniture,45.00,false
+Pen Set,Stationery,8.49,true

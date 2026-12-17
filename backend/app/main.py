@@ -1,0 +1,62 @@
+"""FastAPI application entry point.
+
+Run locally with::
+
+    uvicorn app.main:app --reload --port 8000
+"""
+
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+
+from app.api.router import api_router
+from app.core.config import Settings
+from app.core.errors import register_error_handlers
+from app.core.logging import configure_logging
+from app.engines.polars_engine import PolarsPreviewEngine
+from app.repositories.dataset_repository import DatasetRepository
+from app.services.dataset_service import DatasetService
+from app.services.storage import DatasetStorage
+
+
+def create_app(settings: Settings | None = None) -> FastAPI:
+    settings = settings or Settings()
+    configure_logging(debug=settings.debug)
+
+    repository = DatasetRepository(settings.database_path)
+    repository.init()
+    storage = DatasetStorage(settings.datasets_dir)
+    dataset_service = DatasetService(
+        settings=settings,
+        repository=repository,
+        storage=storage,
+        engine=PolarsPreviewEngine(),
+    )
+
+    @asynccontextmanager
+    async def lifespan(_: FastAPI):
+        yield
+
+    app = FastAPI(
+        title=settings.app_name,
+        version=settings.app_version,
+        lifespan=lifespan,
+    )
+    app.state.settings = settings
+    app.state.dataset_repository = repository
+    app.state.dataset_service = dataset_service
+
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=settings.cors_origin_list,
+        allow_credentials=True,
+        allow_methods=["*"],
+        allow_headers=["*"],
+    )
+    register_error_handlers(app)
+    app.include_router(api_router)
+    return app
+
+
+app = create_app()

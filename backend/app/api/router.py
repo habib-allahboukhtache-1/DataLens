@@ -1,0 +1,9 @@
+"""Top-level API router (versioned under /api/v1)."""
+
+from fastapi import APIRouter
+
+from app.api.routes import datasets, health
+
+api_router = APIRouter(prefix="/api/v1")
+api_router.include_router(health.router)
+api_router.include_router(datasets.router)

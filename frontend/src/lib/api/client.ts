@@ -1,0 +1,91 @@
+/**
+ * Minimal typed API client for the DataWorkbench backend.
+ * Data layer only — no UI concerns live here.
+ */
+
+import type { DatasetDetail } from "./types";
+
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://127.0.0.1:8000";
+
+export class ApiError extends Error {
+  readonly status: number;
+  readonly code: string;
+
+  constructor(status: number, code: string, message: string) {
+    super(message);
+    this.name = "ApiError";
+    this.status = status;
+    this.code = code;
+  }
+}
+
+async function parseError(response: Response): Promise<ApiError> {
+  let message = `Request failed (${response.status}).`;
+  let code = "request_failed";
+  try {
+    const body = (await response.json()) as { detail?: string; code?: string };
+    if (typeof body.detail === "string" && body.detail.length > 0) message = body.detail;
+    if (typeof body.code === "string" && body.code.length > 0) code = body.code;
+  } catch {
+    // Non-JSON error body: keep the generic message above.
+  }
+  return new ApiError(response.status, code, message);
+}
+
+export async function apiGet<T>(path: string, signal?: AbortSignal): Promise<T> {
+  let response: Response;
+  try {
+    response = await fetch(`${API_BASE_URL}${path}`, { signal });
+  } catch (err) {
+    if (err instanceof DOMException && err.name === "AbortError") throw err;
+    throw new ApiError(0, "network_error", "Could not reach the backend API. Is it running?");
+  }
+  if (!response.ok) throw await parseError(response);
+  return (await response.json()) as T;
+}
+
+/**
+ * Upload a CSV with progress reporting (fetch cannot report upload progress,
+ * so this uses XMLHttpRequest). Resolves with the created dataset.
+ */
+export function uploadDataset(
+  file: File,
+  onProgress?: (percent: number) => void,
+): Promise<DatasetDetail> {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    const form = new FormData();
+    form.append("file", file);
+
+    xhr.open("POST", `${API_BASE_URL}/api/v1/datasets/upload`);
+    xhr.upload.onprogress = (event) => {
+      if (event.lengthComputable) {
+        onProgress?.(Math.round((event.loaded / event.total) * 100));
+      }
+    };
+    xhr.onload = () => {
+      let body: unknown = null;
+      try {
+        body = JSON.parse(xhr.responseText);
+      } catch {
+        body = null;
+      }
+      if (xhr.status >= 200 && xhr.status < 300) {
+        resolve(body as DatasetDetail);
+        return;
+      }
+      const parsed = (body ?? {}) as { detail?: string; code?: string };
+      reject(
+        new ApiError(
+          xhr.status,
+          parsed.code ?? "upload_failed",
+          parsed.detail ?? `Upload failed (${xhr.status}).`,
+        ),
+      );
+    };
+    xhr.onerror = () =>
+      reject(new ApiError(0, "network_error", "Could not reach the backend API. Is it running?"));
+    xhr.onabort = () => reject(new ApiError(0, "aborted", "Upload cancelled."));
+    xhr.send(form);
+  });
+}
