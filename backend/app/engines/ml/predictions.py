@@ -5,6 +5,7 @@ browser page by page; the full test prediction array is never sent in one
 response.
 """
 
+import math
 from typing import Any, Sequence
 
 import numpy as np
@@ -117,6 +118,117 @@ def filter_predictions(
     # For regression, "incorrect" is not a binary notion; the API ignores the
     # flag for regression and the UI hides the filter.
     return list(rows)
+
+
+def _is_number(value: Any) -> bool:
+    return (
+        isinstance(value, (int, float))
+        and not isinstance(value, bool)
+        and math.isfinite(float(value))
+    )
+
+
+def validate_raw_prediction_rows(
+    task_type: str, raw_rows: Any
+) -> list[dict[str, Any]]:
+    """Validate the structure of prediction rows loaded from an artifact.
+
+    Raises ``ValueError`` when the payload is malformed (e.g. a truncated or
+    hand-edited file) so callers can surface an ``artifact_unavailable`` error
+    rather than a 500 response.
+    """
+    if not isinstance(raw_rows, list):
+        raise ValueError("Prediction rows must be a list.")
+    normalized: list[dict[str, Any]] = []
+    for position, raw in enumerate(raw_rows):
+        if not isinstance(raw, dict):
+            raise ValueError(f"Prediction row {position} is not an object.")
+        index = raw.get("index")
+        if isinstance(index, bool) or not isinstance(index, int):
+            raise ValueError(f"Prediction row {position} has an invalid index.")
+        if "actual" not in raw or "predicted" not in raw:
+            raise ValueError(f"Prediction row {position} is missing actual/predicted values.")
+        if task_type == "classification":
+            correct = raw.get("correct")
+            if not isinstance(correct, bool):
+                raise ValueError(f"Prediction row {position} has an invalid correctness flag.")
+            probabilities = raw.get("probabilities")
+            if probabilities is not None:
+                if not isinstance(probabilities, dict):
+                    raise ValueError(f"Prediction row {position} has invalid probabilities.")
+                for key, value in probabilities.items():
+                    if not isinstance(key, str) or not _is_number(value):
+                        raise ValueError(
+                            f"Prediction row {position} has invalid probabilities."
+                        )
+            normalized.append(
+                {
+                    "index": index,
+                    "actual": str(raw["actual"]),
+                    "predicted": str(raw["predicted"]),
+                    "correct": correct,
+                    "probabilities": probabilities,
+                    "residual": None,
+                    "abs_error": None,
+                }
+            )
+        else:
+            actual, predicted = raw["actual"], raw["predicted"]
+            if not (_is_number(actual) and _is_number(predicted)):
+                raise ValueError(
+                    f"Prediction row {position} has non-numeric actual/predicted values."
+                )
+            for key in ("residual", "abs_error"):
+                value = raw.get(key)
+                if value is not None and not _is_number(value):
+                    raise ValueError(f"Prediction row {position} has an invalid {key}.")
+            normalized.append(
+                {
+                    "index": index,
+                    "actual": float(actual),
+                    "predicted": float(predicted),
+                    "correct": None,
+                    "probabilities": None,
+                    "residual": raw.get("residual"),
+                    "abs_error": raw.get("abs_error"),
+                }
+            )
+    return normalized
+
+
+def filter_raw_rows(
+    rows: Sequence[dict[str, Any]], task_type: str, only_incorrect: bool
+) -> list[dict[str, Any]]:
+    if only_incorrect and task_type == "classification":
+        return [row for row in rows if row["correct"] is False]
+    return list(rows)
+
+
+def raw_prediction_stats(task_type: str, rows: Sequence[dict[str, Any]]) -> dict[str, Any]:
+    total = len(rows)
+    if task_type == "classification":
+        correct = sum(1 for row in rows if row["correct"] is True)
+        return {
+            "total": total,
+            "correct": correct,
+            "incorrect": total - correct,
+            "accuracy": clean_float(correct / total) if total else None,
+        }
+    if total == 0:
+        return {
+            "total": 0,
+            "mean_absolute_error": None,
+            "max_absolute_error": None,
+            "mean_residual": None,
+        }
+    abs_errors = [float(row["abs_error"] or 0.0) for row in rows]
+    residuals = [float(row["residual"] or 0.0) for row in rows]
+    return {
+        "total": total,
+        "mean_absolute_error": clean_float(float(np.mean(abs_errors))),
+        "max_absolute_error": clean_float(float(np.max(abs_errors))),
+        "mean_residual": clean_float(float(np.mean(residuals))),
+    }
 
 
 def serialize_prediction_row(row: PredictionRow) -> dict[str, Any]:
