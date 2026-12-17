@@ -39,6 +39,12 @@ class Settings(BaseSettings):
     # Preview pagination hard cap (rows returned per request).
     max_preview_limit: int = 500
 
+    # Profiling limits and caches.
+    max_histogram_bins: int = 100
+    max_distribution_categories: int = 50
+    profile_cache_size: int = 8
+    distribution_cache_size: int = 64
+
     @property
     def cors_origin_list(self) -> list[str]:
         return [origin.strip() for origin in self.cors_origins.split(",") if origin.strip()]

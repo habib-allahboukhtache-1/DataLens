@@ -15,8 +15,10 @@ from app.core.config import Settings
 from app.core.errors import register_error_handlers
 from app.core.logging import configure_logging
 from app.engines.polars_engine import PolarsPreviewEngine
+from app.engines.profiling import PolarsDatasetProfiler
 from app.repositories.dataset_repository import DatasetRepository
 from app.services.dataset_service import DatasetService
+from app.services.profiling_service import ProfilingService
 from app.services.storage import DatasetStorage
 
 
@@ -33,6 +35,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         storage=storage,
         engine=PolarsPreviewEngine(),
     )
+    profiling_service = ProfilingService(
+        settings=settings,
+        repository=repository,
+        storage=storage,
+        profiler=PolarsDatasetProfiler(),
+    )
 
     @asynccontextmanager
     async def lifespan(_: FastAPI):
@@ -46,6 +54,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.settings = settings
     app.state.dataset_repository = repository
     app.state.dataset_service = dataset_service
+    app.state.profiling_service = profiling_service
 
     app.add_middleware(
         CORSMiddleware,

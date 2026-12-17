@@ -1,6 +1,6 @@
 """Polars (CPU) implementation of :class:`PreviewEngine`.
 
-Uses lazy scans so previews slice before materialising rows — the whole file
+Uses lazy scans so previews slice before materialising rows - the whole file
 is never loaded into memory just to render one page.
 """
 
@@ -8,18 +8,13 @@ from pathlib import Path
 
 import polars as pl
 
+from app.engines.csv import scan_dataset_csv
 from app.engines.preview import ColumnSchema, DatasetInspection
-
-_INFER_SCHEMA_LENGTH = 1000
 
 
 class PolarsPreviewEngine:
     def _scan(self, path: Path) -> pl.LazyFrame:
-        return pl.scan_csv(
-            path,
-            infer_schema_length=_INFER_SCHEMA_LENGTH,
-            try_parse_dates=True,
-        )
+        return scan_dataset_csv(path)
 
     def inspect(self, path: Path) -> DatasetInspection:
         lazy = self._scan(path)

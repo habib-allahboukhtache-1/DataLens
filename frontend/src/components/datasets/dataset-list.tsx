@@ -16,13 +16,19 @@ function MetaCell({ label, value }: { label: string; value: string }) {
 }
 
 /** Real dataset rows linked to their detail pages. Purely presentational. */
-export function DatasetList({ datasets }: { datasets: DatasetListItem[] }) {
+export function DatasetList({
+  datasets,
+  hrefSuffix = "",
+}: {
+  datasets: DatasetListItem[];
+  hrefSuffix?: string;
+}) {
   return (
     <ul className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-surface shadow-card">
       {datasets.map((dataset) => (
         <li key={dataset.id}>
           <Link
-            href={`/datasets/${dataset.id}`}
+            href={`/datasets/${dataset.id}${hrefSuffix}`}
             className="group flex items-center gap-4 px-4 py-3.5 transition-colors hover:bg-muted/60 sm:px-5"
           >
             <span className="flex size-9 shrink-0 items-center justify-center rounded-md bg-accent-soft">

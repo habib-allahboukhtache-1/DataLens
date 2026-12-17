@@ -18,7 +18,7 @@ interface NavItem {
 const WORKSPACE: NavItem[] = [
   { label: "Overview", href: "/", icon: LayoutDashboard },
   { label: "Datasets", href: "/datasets", icon: Table2 },
-  { label: "Analysis", icon: BarChart3, planned: true },
+  { label: "Analysis", href: "/analysis", icon: BarChart3 },
   { label: "ML Lab", icon: FlaskConical, planned: true },
 ];
 

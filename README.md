@@ -2,20 +2,21 @@
 
 A data-science workspace for uploading datasets, profiling them, detecting
 data-quality problems, running exploratory analysis and ML experiments, and
-comparing models. This repository currently contains the **foundation
-milestone**: a working full-stack application where you can upload CSV
-datasets, see them listed, and preview their contents with pagination.
+comparing models. The repository currently contains a working full-stack
+application: upload CSV datasets, list and preview them, and open an analysis
+workspace with real statistical profiling (column statistics, data-quality
+indicators, distributions and correlations).
 
-> Profiling, EDA, cleaning and ML are **not** implemented yet — the
-> architecture is deliberately modular so those engines can be added next.
-> See [docs/architecture.md](docs/architecture.md).
+> Cleaning workflows and ML are **not** implemented yet — the architecture is
+> deliberately modular so those engines can be added next. See
+> [docs/architecture.md](docs/architecture.md).
 
 ## Stack
 
 | Layer | Technology |
 |---|---|
-| Frontend | Next.js 15 (App Router), TypeScript, Tailwind CSS v4, shadcn-style components, TanStack Query, Apache ECharts (installed for future visualisation work) |
-| Backend | Python ≥3.11, FastAPI, Pydantic v2, Polars (CPU lazy scans), SQLite |
+| Frontend | Next.js 15 (App Router), TypeScript, Tailwind CSS v4, shadcn-style components, TanStack Query, Apache ECharts |
+| Backend | Python ≥3.11, FastAPI, Pydantic v2, Polars (CPU lazy scans), DuckDB (duplicate-row detection), SQLite |
 
 ## Prerequisites
 
@@ -93,6 +94,10 @@ npm run build
 | `POST /api/v1/datasets/upload` | Upload CSV → 201 with metadata |
 | `GET /api/v1/datasets/{id}` | Dataset detail incl. schema |
 | `GET /api/v1/datasets/{id}/preview?offset=0&limit=25` | Paginated preview |
+| `GET /api/v1/datasets/{id}/profile` | Overview + per-column statistics |
+| `GET /api/v1/datasets/{id}/quality` | Missing values, duplicates, constants, high cardinality, IQR outlier candidates (each with methodology) |
+| `GET /api/v1/datasets/{id}/columns/{name}/distribution?bins=20&top_n=15` | Histogram / frequency table / monthly counts |
+| `GET /api/v1/datasets/{id}/correlations` | Pearson + Spearman matrices over numeric columns |
 
 Upload rules: `.csv` only, ≤ 50 MiB (configurable), streamed with size
 enforcement; stored under a server-generated UUID name (the client filename

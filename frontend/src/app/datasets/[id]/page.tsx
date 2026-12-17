@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, ChevronLeft, ChevronRight, Columns3, FileSpreadsheet, Rows3 } from "lucide-react";
+import { ArrowLeft, BarChart3, ChevronLeft, ChevronRight, Columns3, FileSpreadsheet, Rows3 } from "lucide-react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import * as React from "react";
@@ -113,6 +113,12 @@ export default function DatasetDetailPage() {
           <Badge variant="secondary" className="font-mono font-normal">
             CSV
           </Badge>
+          <Button asChild size="sm" className="ml-auto">
+            <Link href={`/datasets/${dataset.id}/analysis`}>
+              <BarChart3 aria-hidden />
+              Open analysis
+            </Link>
+          </Button>
         </div>
         <p className="mt-1 text-sm text-muted-foreground">
           Uploaded {formatDate(dataset.created_at)} · stored unchanged under a generated ID

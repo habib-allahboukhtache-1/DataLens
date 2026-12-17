@@ -36,11 +36,34 @@ Upload invariants (see `services/storage.py` / `dataset_service.py`):
 
 ## GPU readiness (no GPU deps installed yet)
 
-Data-processing work goes through the `PreviewEngine` protocol
-(`inspect` / `preview`). The CPU implementation is `PolarsPreviewEngine`
-(lazy `scan_csv`, slice-before-collect). A future cuDF/RAPIDS engine can
-implement the same protocol and be selected in `main.py` without touching
-routes, services, or the frontend. No CUDA/RAPIDS packages are installed.
+Data-processing work goes through engine classes that return plain Pydantic
+results and know nothing about FastAPI: `PreviewEngine` (pagination) and
+`PolarsDatasetProfiler` (statistics, quality, distributions, correlations).
+The CPU implementations use Polars (and DuckDB for duplicate rows). A future
+cuDF/RAPIDS engine could implement the same contracts without touching
+routes, services or the frontend. No CUDA/RAPIDS packages are installed.
+
+## Profiling engine
+
+`app/engines/profiling/` computes everything from the stored CSV:
+
+- **Overview** - rows, columns, in-memory estimate (distinct from CSV size),
+  column-kind counts, missing cells, duplicate rows.
+- **Column profiles** - numeric (mean, median, sample std/var, min/max,
+  Q1/Q3, IQR, skewness), categorical (top values), boolean counts, date/time
+  range, and graceful handling of unsupported types.
+- **Quality** - missing values, duplicates (DuckDB), constant columns,
+  high-cardinality columns, and Tukey IQR outlier candidates. Every indicator
+  carries a documented `method`; none of this modifies data.
+- **Distributions** - exact equal-width histograms, frequency tables and
+  monthly date buckets; no sampling.
+- **Correlations** - Pearson and Spearman, pairwise-complete observations,
+  undefined pairs reported as `null`.
+
+`ProfilingService` caches computed profiles in bounded LRU caches keyed by
+dataset id plus file size/mtime (stored datasets are immutable, so entries
+cannot go stale). Missing/NaN handling, formulas and thresholds are documented
+in the module docstrings.
 
 ## Frontend layers
 
@@ -50,7 +73,8 @@ routes, services, or the frontend. No CUDA/RAPIDS packages are installed.
 - `src/components/layout/` — AppShell, Sidebar, Topbar, PageHeader.
 - `src/components/datasets/` — DatasetList, UploadDropzone, PreviewTable (presentational).
 - `src/components/feedback/` — Empty/Error/Loading states.
-- `src/app/` — routes: `/` (Overview), `/datasets`, `/datasets/new`, `/datasets/[id]`.
+- `src/components/analysis/` — Analysis workspace: tabbed panels (overview, columns, quality, distributions, correlations) and the ECharts wrapper.
+- `src/app/` — routes: `/` (Overview), `/datasets`, `/datasets/new`, `/datasets/[id]`, `/analysis`, `/datasets/[id]/analysis`.
 
 Design tokens ("Scientific Workspace · Premium Light") live in
 `src/app/globals.css` as Tailwind v4 `@theme` variables. Future modules
