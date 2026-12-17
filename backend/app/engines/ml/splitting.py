@@ -6,8 +6,8 @@ classification — class labels for stratified splitting. The same configuration
 and seed always produce the same split.
 """
 
+from collections.abc import Sequence
 from dataclasses import dataclass
-from typing import Sequence
 
 import numpy as np
 from sklearn.model_selection import train_test_split

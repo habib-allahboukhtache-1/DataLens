@@ -8,7 +8,7 @@ Only a small, curated set of hyperparameters is exposed in V1.
 import math
 from typing import Any, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel
 
 from app.core.config import Settings
 from app.engines.ml.schemas import (

@@ -20,14 +20,14 @@ from app.engines.ml.evaluation import (
     evaluate_classification,
     evaluate_regression,
 )
+from app.engines.ml.predictions import (
+    build_classification_predictions,
+    build_regression_predictions,
+)
 from app.engines.ml.preprocessing import (
     build_feature_matrix,
     build_feature_matrix_from_rows,
     build_preprocessor,
-)
-from app.engines.ml.predictions import (
-    build_classification_predictions,
-    build_regression_predictions,
 )
 from app.engines.ml.schemas import (
     ExperimentConfig,

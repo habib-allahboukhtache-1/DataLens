@@ -6,8 +6,9 @@ Undefined metrics (e.g. R² with fewer than two test rows) are reported as
 """
 
 import math
+from collections.abc import Sequence
 from dataclasses import dataclass, field
-from typing import Any, Sequence
+from typing import Any
 
 import numpy as np
 from sklearn.metrics import (
