@@ -24,9 +24,10 @@ full-stack application:
 | Layer | Technology |
 |---|---|
 | Frontend | Next.js 15 (App Router), TypeScript, Tailwind CSS v4, shadcn-style components, TanStack Query, Apache ECharts |
-| Backend | Python ≥3.11, FastAPI, Pydantic v2, Polars (CPU), DuckDB (duplicate-row detection), SQLite |
+| Backend | Python ≥3.11, FastAPI, Pydantic v2, Polars (CPU), DuckDB (duplicate-row detection), scikit-learn, NumPy, Joblib, SQLite |
 
-Everything runs on CPU. No GPU/CUDA/RAPIDS, LLM or ML dependencies are used.
+Everything runs on CPU. No GPU/CUDA/RAPIDS or LLM dependencies are used; the
+ML Laboratory trains classical scikit-learn estimators only (no deep learning).
 
 ## Prerequisites
 
