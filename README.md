@@ -189,6 +189,17 @@ workflow (classification + regression) end to end.
 | `POST /api/v1/datasets/{id}/cleaning/apply` | Execute and persist a new cleaned dataset + pipeline (`422` if invalid) |
 | `GET /api/v1/datasets/{id}/cleaning/pipelines` | Stored pipeline runs for a source dataset |
 | `GET /api/v1/cleaning/pipelines/{pipeline_id}` | One stored pipeline definition + result |
+| `GET /api/v1/ml/catalog` | Algorithms, hyperparameters, metrics, defaults and limits per task |
+| `POST /api/v1/ml/validate` | Validate a full experiment configuration against the dataset (`200` with errors/warnings/split preview) |
+| `POST /api/v1/ml/experiments` | Create an experiment with model slots → 201 |
+| `GET /api/v1/ml/experiments` | List experiments (newest first, with model counters) |
+| `GET /api/v1/ml/experiments/{id}` | Experiment detail incl. config, split summary and model slots |
+| `POST /api/v1/ml/experiments/{id}/run` | Queue background training → 202 (409 if already run/running) |
+| `GET /api/v1/ml/experiments/{id}/status` | Lightweight progress: per-model states and finished counts |
+| `GET /api/v1/ml/experiments/{id}/results?primary_metric` | Ranked comparison on the selected metric |
+| `GET /api/v1/ml/experiments/{id}/predictions?model_id&page&page_size&only_incorrect` | Paginated held-out test predictions + stats |
+| `GET /api/v1/ml/experiments/{id}/models/{model_id}` | Model detail incl. artifact availability |
+| `POST /api/v1/ml/experiments/{id}/models/{model_id}/predict` | Inference on new rows with the saved pipeline |
 
 Upload rules: `.csv` only, ≤ 50 MiB (configurable), streamed with size
 enforcement; stored under a server-generated UUID name (the client filename
