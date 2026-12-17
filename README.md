@@ -89,6 +89,26 @@ App: <http://localhost:3000>
 8. Past runs for a source dataset appear under **Pipeline history** in the
    Cleaning Studio.
 
+### Verify the ML flow
+
+1. **ML Lab** (`/ml`) lists experiments (or an empty state) with a **New
+   experiment** action.
+2. The six-step wizard at `/ml/new` covers Dataset → Task (name, task type,
+   target, features) → Split → Preprocessing → Models → Review. The review step
+   validates the configuration against the real dataset (debounced
+   `POST /api/v1/ml/validate`) and shows the exact train/test/excluded row
+   counts before creation is enabled.
+3. **Create & start training** (or **Save experiment** to train later) runs the
+   experiment in the background; the execution page polls
+   `GET .../status` and shows genuine progress from finished model counts.
+4. After training, the results dashboard has Overview, Model Comparison (switch
+   the primary metric), Classification Metrics or Regression Metrics,
+   Confusion Matrix (classification), Predictions (paginated, incorrect-only
+   filter) and Model Details (hyperparameters, artifact status and saved-model
+   prediction on new rows).
+5. Experiments persist in SQLite and artifacts on disk, so they reopen after a
+   refresh or restart. The source dataset and its file are never modified.
+
 ## Configuration
 
 Copy the `.env.example` files (never commit a real `.env`):
