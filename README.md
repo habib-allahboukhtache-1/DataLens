@@ -1,14 +1,20 @@
 # DataWorkbench
 
 A data-science workspace for uploading datasets, profiling them, detecting
-data-quality problems, running exploratory analysis and ML experiments, and
-comparing models. The repository currently contains a working full-stack
-application: upload CSV datasets, list and preview them, and open an analysis
-workspace with real statistical profiling (column statistics, data-quality
-indicators, distributions and correlations).
+data-quality problems, running exploratory analysis, and cleaning data through
+validated, reproducible pipelines. The repository currently contains a working
+full-stack application:
 
-> Cleaning workflows and ML are **not** implemented yet — the architecture is
-> deliberately modular so those engines can be added next. See
+- **Datasets** — upload CSV files, browse, search and preview them (paginated).
+- **Analysis** — real statistical profiling: column statistics, data-quality
+  indicators, exact distributions and Pearson/Spearman correlations.
+- **Cleaning Studio** — build an ordered cleaning pipeline from 16 validated
+  operations, validate it against the real data, preview exact full-dataset
+  effects plus limited row samples, and apply it to generate a **new** cleaned
+  dataset. The source dataset and its file are never modified.
+
+> ML experiments are **not** implemented yet — the architecture is
+> deliberately modular so that engine can be added next. See
 > [docs/architecture.md](docs/architecture.md).
 
 ## Stack
@@ -16,7 +22,9 @@ indicators, distributions and correlations).
 | Layer | Technology |
 |---|---|
 | Frontend | Next.js 15 (App Router), TypeScript, Tailwind CSS v4, shadcn-style components, TanStack Query, Apache ECharts |
-| Backend | Python ≥3.11, FastAPI, Pydantic v2, Polars (CPU lazy scans), DuckDB (duplicate-row detection), SQLite |
+| Backend | Python ≥3.11, FastAPI, Pydantic v2, Polars (CPU), DuckDB (duplicate-row detection), SQLite |
+
+Everything runs on CPU. No GPU/CUDA/RAPIDS, LLM or ML dependencies are used.
 
 ## Prerequisites
 
@@ -58,19 +66,57 @@ App: <http://localhost:3000>
 2. **Upload CSV** → drop a `.csv` file → progress bar → redirected to the
    dataset detail page.
 3. The detail page shows row/column counts, file info, the inferred schema,
-   and a paginated data preview (25 rows per page).
-4. The **Datasets** page lists every uploaded file with search and sorting.
+   a paginated data preview (25 rows per page), and actions to clean or
+   download the CSV.
+4. **Cleaning Studio** (`/cleaning` → pick a dataset): add operations from the
+   searchable, categorised panel, configure columns/settings, reorder or
+   remove steps. Each step is validated live against the schema and data
+   produced by earlier steps.
+5. **Preview changes** runs the pipeline in memory (nothing is saved), shows
+   exact full-dataset before/after aggregates, detected schema/dtype changes,
+   warnings, per-operation results, and limited sample tables of the original
+   and transformed rows (clearly marked as samples).
+6. **Apply pipeline** opens a confirmation dialog, then creates a new cleaned
+   dataset and stores the pipeline definition. The success dialog links to the
+   generated dataset detail page, its Analysis workspace, and a CSV download.
+   The source dataset stays available and unchanged.
+7. Generated datasets are labelled **Cleaned** in dataset lists and detail
+   pages, carry provenance (source dataset + pipeline id), and can be profiled,
+   analysed, downloaded or cleaned again.
+8. Past runs for a source dataset appear under **Pipeline history** in the
+   Cleaning Studio.
 
 ## Configuration
 
 Copy the `.env.example` files (never commit a real `.env`):
 
-- `backend/.env` — port, CORS origins, data/database/storage paths, upload cap.
+- `backend/.env` — port, CORS origins, data/database/storage paths, upload cap,
+  cleaning preview limits (`CLEANING_PREVIEW_DEFAULT_LIMIT` = 20,
+  `CLEANING_PREVIEW_MAX_LIMIT` = 100, `CLEANING_MAX_OPERATIONS` = 200).
 - `frontend/.env.local` — `NEXT_PUBLIC_API_BASE_URL`.
 
-Uploaded files live in `backend/storage/datasets/` and metadata in
-`backend/data/workbench.db`. Both are git-ignored — never commit datasets
-or databases.
+Uploaded and generated files live in `backend/storage/datasets/` and metadata
+in `backend/data/workbench.db`. Both are git-ignored — never commit datasets,
+generated outputs or databases.
+
+## Cleaning operations
+
+| Category | Operations |
+|---|---|
+| Missing values | Fill missing values (numeric mean/median/zero, text/boolean mode, constant), drop rows with missing values, drop columns with missing values |
+| Duplicates | Remove duplicate rows (`keep` first/last; all columns or selected columns) |
+| Data types | Convert to string / integer / float / boolean / date / datetime; invalid policy `reject` (default) or `null` (invalid values counted and set to null) |
+| Columns | Rename column, drop columns, reorder columns (full permutation) |
+| Text | Trim whitespace, lowercase, uppercase, literal substring replace, empty strings to null |
+| Numerical | Min-max normalization to [0, 1], standardize (z-score, population std `ddof=0`), clip to min/max |
+
+Numeric details: nulls/NaN are preserved by transforms and replaced by fills;
+constant columns min-max to `0.0` and standardize to `0.0` (with warnings);
+non-finite values are rejected for scaling/standardization; integer columns are
+promoted to `Float64` only when needed (e.g. non-integral fill value or clip
+bound). Preview statistics (`rows`, `columns`, `missing_cells`,
+`duplicate_rows`, schema changes) are computed exactly over the full dataset;
+only the row sample tables are truncated to the preview limit.
 
 ## Tests & quality
 
@@ -85,33 +131,53 @@ npm run lint
 npm run build
 ```
 
+The backend test suite covers storage/preview/profiling, every cleaning
+transformation (deterministic numeric/count assertions), operation validation
+and ordering, preview aggregates vs sample truncation, pipeline persistence,
+atomic apply, failure cleanup and the cleaning HTTP endpoints.
+
 ## API summary
 
 | Endpoint | Description |
 |---|---|
 | `GET /api/v1/health` | Health + version |
-| `GET /api/v1/datasets` | List datasets |
+| `GET /api/v1/datasets` | List datasets (newest first, incl. provenance ids) |
 | `POST /api/v1/datasets/upload` | Upload CSV → 201 with metadata |
-| `GET /api/v1/datasets/{id}` | Dataset detail incl. schema |
+| `GET /api/v1/datasets/{id}` | Dataset detail incl. schema and provenance |
 | `GET /api/v1/datasets/{id}/preview?offset=0&limit=25` | Paginated preview |
+| `GET /api/v1/datasets/{id}/download` | Download the stored/generated CSV as attachment |
 | `GET /api/v1/datasets/{id}/profile` | Overview + per-column statistics |
 | `GET /api/v1/datasets/{id}/quality` | Missing values, duplicates, constants, high cardinality, IQR outlier candidates (each with methodology) |
 | `GET /api/v1/datasets/{id}/columns/{name}/distribution?bins=20&top_n=15` | Histogram / frequency table / monthly counts |
 | `GET /api/v1/datasets/{id}/correlations` | Pearson + Spearman matrices over numeric columns |
+| `GET /api/v1/cleaning/operations` | Operation catalog (categories, fields, defaults, notes) |
+| `POST /api/v1/datasets/{id}/cleaning/validate` | Progressive validation of an ordered pipeline (`200` with per-operation statuses) |
+| `POST /api/v1/datasets/{id}/cleaning/preview?preview_limit=20` | Execute in memory; exact full-dataset aggregates + limited samples + changes |
+| `POST /api/v1/datasets/{id}/cleaning/apply` | Execute and persist a new cleaned dataset + pipeline (`422` if invalid) |
+| `GET /api/v1/datasets/{id}/cleaning/pipelines` | Stored pipeline runs for a source dataset |
+| `GET /api/v1/cleaning/pipelines/{pipeline_id}` | One stored pipeline definition + result |
 
 Upload rules: `.csv` only, ≤ 50 MiB (configurable), streamed with size
 enforcement; stored under a server-generated UUID name (the client filename
 is never used as a path); empty or unparsable files are rejected with a
 typed error (`{detail, code}`).
 
+Cleaning apply is atomic: the generated CSV is written to a temporary file,
+fsynced and moved into place, inspected with the preview engine, then the
+dataset row and succeeded pipeline row are inserted in one SQLite transaction.
+On any failure, files are removed and a failed pipeline row is recorded without
+registering a dataset.
+
 ## Project layout
 
 ```
-frontend/   Next.js app (see src/ for api client, hooks, components, routes)
+frontend/   Next.js app (src/ for api client, hooks, components, routes)
 backend/    FastAPI app (app/api, core, models, schemas, services, engines, repositories)
 docs/       Architecture notes
 ```
 
-Compute is isolated behind a `PreviewEngine` protocol (Polars/CPU today),
-so a future GPU engine (cuDF/RAPIDS) can be introduced without changing the
-API or UI. No GPU dependencies are installed in this milestone.
+Compute is isolated behind engine classes (`PreviewEngine`,
+`PolarsDatasetProfiler`, `PolarsCleaningEngine`) that return plain Pydantic
+models and know nothing about FastAPI, so a future GPU engine (cuDF/RAPIDS)
+could be introduced without changing the API or UI. No GPU dependencies are
+installed in this milestone.
