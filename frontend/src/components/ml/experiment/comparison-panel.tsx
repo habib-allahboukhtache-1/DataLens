@@ -177,6 +177,13 @@ export function ComparisonPanel({
                       <th
                         key={spec.key}
                         scope="col"
+                        aria-sort={
+                          spec.key === primaryMetric
+                            ? results.metric_direction === "higher"
+                              ? "descending"
+                              : "ascending"
+                            : undefined
+                        }
                         className={cn(
                           "px-3 py-2.5 text-right font-medium",
                           spec.key === primaryMetric && "bg-accent-soft text-primary",
