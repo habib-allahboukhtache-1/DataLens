@@ -156,6 +156,8 @@ export function useRunMlExperiment(id: string) {
     mutationFn: () => runMlExperiment(id),
     onSuccess: (experiment) => {
       queryClient.setQueryData(["ml", "experiment", id], experiment);
+      // Drop any previous terminal status snapshot so polling reflects this run.
+      queryClient.removeQueries({ queryKey: ["ml", "experiment", id, "status"], exact: true });
       queryClient.invalidateQueries({ queryKey: ["ml", "experiment", id, "status"] });
       queryClient.invalidateQueries({ queryKey: ["ml", "experiments"] });
     },
