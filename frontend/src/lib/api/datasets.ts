@@ -1,5 +1,10 @@
-import { apiGet } from "./client";
+import { apiGet, apiUrl } from "./client";
 import type { DatasetDetail, DatasetListItem, DatasetPreview, Health } from "./types";
+
+/** Direct download URL for the stored CSV (original or generated dataset). */
+export function datasetDownloadUrl(id: string): string {
+  return apiUrl(`/api/v1/datasets/${encodeURIComponent(id)}/download`);
+}
 
 export function fetchHealth(signal?: AbortSignal): Promise<Health> {
   return apiGet<Health>("/api/v1/health", signal);
