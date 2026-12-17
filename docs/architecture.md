@@ -312,6 +312,20 @@ fake functionality.
 | `POST /api/v1/datasets/{dataset_id}/cleaning/apply` | Create generated dataset + store pipeline (422 if invalid) |
 | `GET /api/v1/datasets/{dataset_id}/cleaning/pipelines` | Pipeline history for a source dataset |
 | `GET /api/v1/cleaning/pipelines/{pipeline_id}` | Stored pipeline detail |
+| `GET /api/v1/ml/catalog` | ML algorithms, hyperparameters, metrics, defaults and limits |
+| `POST /api/v1/ml/validate` | Validate an experiment config against the dataset (errors, warnings, split preview) |
+| `POST /api/v1/ml/experiments` | Create experiment + model slots → 201 |
+| `GET /api/v1/ml/experiments` | List experiments (newest first) |
+| `GET /api/v1/ml/experiments/{experiment_id}` | Experiment detail |
+| `POST /api/v1/ml/experiments/{experiment_id}/run` | Queue training → 202 (`409` when already running/run, `404` unknown) |
+| `GET /api/v1/ml/experiments/{experiment_id}/status` | Progress and per-model statuses |
+| `GET /api/v1/ml/experiments/{experiment_id}/results?primary_metric` | Ranked comparison (`400` for an unknown metric) |
+| `GET /api/v1/ml/experiments/{experiment_id}/predictions?model_id&page&page_size&only_incorrect` | Paginated test predictions (`422` invalid page size, `409` artifact unavailable) |
+| `GET /api/v1/ml/experiments/{experiment_id}/models/{model_id}` | Model detail incl. artifact availability |
+| `POST /api/v1/ml/experiments/{experiment_id}/models/{model_id}/predict` | Saved-model inference (`422` invalid rows, `409` model not ready) |
 
 Errors: `{"detail": "...", "code": "..."}` with proper HTTP statuses
-(404 / 413 / 415 / 422 / 500). OpenAPI docs at `/docs` when the backend runs.
+(400 / 404 / 409 / 413 / 415 / 422 / 500). FastAPI request-schema validation
+failures use the standard 422 issue-list body, which the frontend client
+flattens into a readable message. OpenAPI docs at `/docs` when the backend
+runs.
