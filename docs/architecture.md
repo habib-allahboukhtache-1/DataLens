@@ -215,15 +215,24 @@ SQLite tables (created/migrated on startup in `DatasetRepository.init`):
 
 ## Frontend layers
 
-- `src/lib/api/` — typed client (`apiGet`, `apiPost`, XHR upload, `apiUrl`),
+- `src/lib/api/` — typed client (`apiGet`, `apiPost`, XHR upload, `apiUrl`,
+  `parseError` handling both string and FastAPI validation-issue details),
   types mirroring backend schemas, dataset/profiling/cleaning API functions
-  (`cleaning.ts`), download URL helper.
+  (`cleaning.ts`), ML API functions and types (`ml.ts`), download URL helper.
 - `src/lib/hooks/` — TanStack Query hooks (`use-datasets`, `use-profiling`,
   `use-cleaning`: operations catalog, validation/preview/apply mutations,
-  pipeline history).
+  pipeline history; `use-ml`: catalog, experiment list/detail, status polling
+  that stops on terminal states, results per primary metric, predictions,
+  model detail, and validate/create/run/predict mutations with cache
+  invalidation).
 - `src/lib/cleaning.ts` — pure UI helpers: editable-operation creation,
   payload sanitisation, lightweight schema projection fallback, config
   descriptions.
+- `src/lib/ml.ts` / `ml-charts.ts` / `ml-wizard.ts` — ML display helpers
+  (status metadata, metric labels/formatting, preprocessing summaries,
+  fallback metric specs), ECharts option builders (comparison, duration,
+  confusion heatmap, error distributions) and wizard state (defaults from the
+  catalog, payload builder, prerequisite checks, step definitions).
 - `src/components/ui/` — shadcn-style primitives (Button, Card, Badge, Input, Skeleton).
 - `src/components/layout/` — AppShell, Sidebar (Overview, Datasets, Analysis,
   Cleaning; ML Lab/Settings marked Soon), Topbar breadcrumbs, PageHeader.
