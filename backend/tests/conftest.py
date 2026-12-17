@@ -13,6 +13,7 @@ def client(tmp_path):
         data_dir=tmp_path / "data",
         database_path=tmp_path / "data" / "test.db",
         datasets_dir=tmp_path / "storage" / "datasets",
+        ml_artifacts_dir=tmp_path / "storage" / "ml_artifacts",
         max_upload_bytes=1024 * 1024,
     )
     app = create_app(settings)

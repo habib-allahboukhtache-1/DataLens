@@ -15,11 +15,15 @@ from app.core.config import Settings
 from app.core.errors import register_error_handlers
 from app.core.logging import configure_logging
 from app.engines.cleaning import PolarsCleaningEngine
+from app.engines.ml import MLExperimentEngine
 from app.engines.polars_engine import PolarsPreviewEngine
 from app.engines.profiling import PolarsDatasetProfiler
 from app.repositories.dataset_repository import DatasetRepository
+from app.repositories.ml_repository import MLRepository
 from app.services.cleaning_service import CleaningService
 from app.services.dataset_service import DatasetService
+from app.services.ml_artifacts import MLArtifactStore
+from app.services.ml_service import MLService
 from app.services.profiling_service import ProfilingService
 from app.services.storage import DatasetStorage
 
@@ -51,6 +55,17 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         engine=PolarsCleaningEngine(),
         preview_engine=preview_engine,
     )
+    ml_repository = MLRepository(settings.database_path)
+    ml_repository.init()
+    ml_artifacts = MLArtifactStore(settings.ml_artifacts_dir)
+    ml_service = MLService(
+        settings=settings,
+        dataset_repository=repository,
+        ml_repository=ml_repository,
+        storage=storage,
+        artifacts=ml_artifacts,
+        engine=MLExperimentEngine(settings),
+    )
 
     @asynccontextmanager
     async def lifespan(_: FastAPI):
@@ -66,6 +81,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.dataset_service = dataset_service
     app.state.profiling_service = profiling_service
     app.state.cleaning_service = cleaning_service
+    app.state.ml_service = ml_service
 
     app.add_middleware(
         CORSMiddleware,
