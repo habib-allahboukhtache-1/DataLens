@@ -18,6 +18,7 @@ from app.engines.cleaning.catalog import SPECS_BY_TYPE
 from app.engines.cleaning.operations import apply_operation
 from app.engines.cleaning.schemas import (
     CleaningOperation,
+    ColumnSnapshot,
     OperationResult,
     OperationValidationResult,
 )
@@ -68,6 +69,10 @@ class PolarsCleaningEngine:
         failed = False
 
         for op in operations:
+            schema_before = [
+                ColumnSnapshot(name=name, dtype=str(dtype))
+                for name, dtype in current.schema.items()
+            ]
             if failed:
                 validations.append(
                     OperationValidationResult(
@@ -77,6 +82,7 @@ class PolarsCleaningEngine:
                         warnings=["Not evaluated because an earlier operation is invalid."],
                         summary=SPECS_BY_TYPE[op.type].label if op.type in SPECS_BY_TYPE else op.type,
                         columns=list(op.columns),
+                        columns_before=schema_before,
                     )
                 )
                 continue
@@ -100,9 +106,11 @@ class PolarsCleaningEngine:
                     errors=base_errors,
                     summary=SPECS_BY_TYPE[op.type].label if op.type in SPECS_BY_TYPE else op.type,
                     columns=list(op.columns),
+                    columns_before=schema_before,
                 )
             else:
                 validation = validate_operation(op, current)
+                validation = validation.model_copy(update={"columns_before": schema_before})
 
             if validation.errors:
                 validations.append(validation)

@@ -70,6 +70,13 @@ class OperationValidationResult(BaseModel):
         default=None, description="Estimated number of affected rows/values/columns."
     )
     columns: list[str] = Field(default_factory=list)
+    columns_before: list[ColumnSnapshot] = Field(
+        default_factory=list,
+        description=(
+            "Schema produced by the preceding valid operations, i.e. the columns "
+            "this operation was validated against."
+        ),
+    )
     resolved: dict[str, Any] = Field(
         default_factory=dict,
         description="Normalized parameters computed during validation (e.g. imputation values).",

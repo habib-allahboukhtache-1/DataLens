@@ -731,6 +731,27 @@ def test_type_conversion_then_text_op_uses_projected_dtypes():
     assert reversed_order.validations[1].status == "skipped"
 
 
+def test_validation_reports_columns_before_each_operation():
+    df = pl.DataFrame({"a": [1, 2], "b": ["x", "y"], "c": [1.5, 2.5]})
+    outcome = run(
+        df,
+        op("1", "rename_column", ["a"], new_name="alpha"),
+        op("2", "drop_columns", ["b"]),
+        op("3", "convert_type", ["alpha"], target="float"),
+        op("4", "fill_missing", ["a"], strategy="mean"),
+        op("5", "drop_columns", ["c"]),
+    )
+    assert [c.name for c in outcome.validations[0].columns_before] == ["a", "b", "c"]
+    assert [c.name for c in outcome.validations[1].columns_before] == ["alpha", "b", "c"]
+    assert [c.name for c in outcome.validations[2].columns_before] == ["alpha", "c"]
+    assert [c.dtype for c in outcome.validations[2].columns_before] == ["Int64", "Float64"]
+    # 'a' was renamed, so op 4 is invalid; its columns_before still shows the state.
+    assert outcome.validations[3].status == "invalid"
+    assert [c.name for c in outcome.validations[3].columns_before] == ["alpha", "c"]
+    assert outcome.validations[4].status == "skipped"
+    assert [c.name for c in outcome.validations[4].columns_before] == ["alpha", "c"]
+
+
 def test_rename_then_reference_old_name_is_rejected_and_subsequent_skipped():
     df = pl.DataFrame({"age": [1, None, 3]})
     outcome = run(
