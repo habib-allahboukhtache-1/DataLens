@@ -50,6 +50,22 @@ class Settings(BaseSettings):
     cleaning_preview_max_limit: int = 100
     cleaning_max_operations: int = 200
 
+    # ML Laboratory limits (CPU only).
+    ml_artifacts_dir: Path = BACKEND_DIR / "storage" / "ml_artifacts"
+    ml_max_feature_columns: int = 200
+    ml_max_rows: int = 100_000
+    ml_min_rows: int = 10
+    ml_max_missing_target_fraction: float = 0.25
+    ml_min_test_size: float = 0.1
+    ml_max_test_size: float = 0.5
+    ml_max_models_per_experiment: int = 6
+    ml_max_estimators: int = 300
+    ml_max_neighbors: int = 50
+    ml_max_training_seconds: float = 120.0
+    ml_predictions_default_page_size: int = 25
+    ml_predictions_max_page_size: int = 200
+    ml_predict_max_batch_size: int = 200
+
     @property
     def cors_origin_list(self) -> list[str]:
         return [origin.strip() for origin in self.cors_origins.split(",") if origin.strip()]
