@@ -1,13 +1,50 @@
 "use client";
 
-import { ArrowLeft, BarChart3, Loader2, Play, RefreshCw } from "lucide-react";
+import { ArrowLeft, BarChart3, Check, Copy, Loader2, Play, RefreshCw } from "lucide-react";
 import Link from "next/link";
+import * as React from "react";
 
 import { Button } from "@/components/ui/button";
 import type { ExperimentDetail } from "@/lib/api/ml";
 import { formatTimestamp, runActionLabel } from "@/lib/ml";
 
 import { StatusBadge, TaskBadge } from "../status-badge";
+
+function CopyExperimentId({ id }: { id: string }) {
+  const [copied, setCopied] = React.useState(false);
+
+  React.useEffect(() => {
+    if (!copied) return;
+    const timer = window.setTimeout(() => setCopied(false), 1500);
+    return () => window.clearTimeout(timer);
+  }, [copied]);
+
+  return (
+    <span className="flex min-w-0 items-center gap-1.5">
+      <span className="truncate font-mono" title={id}>
+        {id.slice(0, 8)}…
+      </span>
+      <button
+        type="button"
+        onClick={() => {
+          navigator.clipboard
+            ?.writeText(id)
+            .then(() => setCopied(true))
+            .catch(() => setCopied(false));
+        }}
+        aria-label={copied ? "Experiment ID copied" : `Copy experiment ID ${id}`}
+        className="inline-flex shrink-0 items-center gap-1 rounded-sm px-1 py-0.5 text-[10px] text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+      >
+        {copied ? (
+          <Check className="size-3 text-success" aria-hidden />
+        ) : (
+          <Copy className="size-3" aria-hidden />
+        )}
+        {copied ? "Copied" : "Copy"}
+      </button>
+    </span>
+  );
+}
 
 export function ExperimentHeader({
   experiment,
@@ -25,6 +62,7 @@ export function ExperimentHeader({
   const actionLabel = runActionLabel(experiment.status);
   const isRetry = experiment.status === "failed";
   const meta: { label: string; value: React.ReactNode }[] = [
+    { label: "Experiment ID", value: <CopyExperimentId id={experiment.id} /> },
     {
       label: "Dataset",
       value: (
@@ -121,7 +159,10 @@ export function ExperimentHeader({
             <dt className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
               {item.label}
             </dt>
-            <dd className="mt-0.5 truncate text-xs text-foreground" title={String(item.label)}>
+            <dd
+              className="mt-0.5 truncate text-xs text-foreground"
+              title={typeof item.value === "string" ? item.value : undefined}
+            >
               {item.value}
             </dd>
           </div>
