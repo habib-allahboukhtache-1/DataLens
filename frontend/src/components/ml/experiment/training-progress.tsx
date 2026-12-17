@@ -110,6 +110,7 @@ export function TrainingProgress({
     return (
       <section
         aria-labelledby="training-progress-heading"
+        aria-busy
         className="mb-6 rounded-lg border border-primary/25 bg-surface p-4 shadow-card sm:p-5"
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -146,7 +147,10 @@ export function TrainingProgress({
             style={{ width: `${percent}%` }}
           />
         </div>
-        <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[11px] text-muted-foreground">
+        <div
+          aria-live="polite"
+          className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[11px] text-muted-foreground"
+        >
           <span>
             {formatInt(succeeded)} succeeded · {formatInt(failed)} failed ·{" "}
             {formatInt(status?.running_models ?? (currentStatus === "running" ? 1 : 0))} running ·{" "}
