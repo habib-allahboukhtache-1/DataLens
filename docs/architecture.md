@@ -235,7 +235,8 @@ SQLite tables (created/migrated on startup in `DatasetRepository.init`):
   catalog, payload builder, prerequisite checks, step definitions).
 - `src/components/ui/` — shadcn-style primitives (Button, Card, Badge, Input, Skeleton).
 - `src/components/layout/` — AppShell, Sidebar (Overview, Datasets, Analysis,
-  Cleaning; ML Lab/Settings marked Soon), Topbar breadcrumbs, PageHeader.
+  Cleaning, ML Lab; Settings marked Soon), Topbar breadcrumbs (including ML
+  routes), PageHeader.
 - `src/components/datasets/` — DatasetList (Cleaned badges, configurable link
   suffix), UploadDropzone, PreviewTable.
 - `src/components/feedback/` — Empty/Error/Loading states.
@@ -258,15 +259,38 @@ SQLite tables (created/migrated on startup in `DatasetRepository.init`):
   - `cleaning-workspace.tsx` orchestrates debounced live validation with
     stale-response guards, preview execution/staleness, pipeline editing and
     the apply workflow.
+- `src/components/ml/` —
+  - `status-badge.tsx` experiment/model status pills and task badges;
+  - `ml-landing.tsx` experiment list with counters, statuses and empty states;
+  - `wizard/` six-step wizard (`wizard-stepper`, `step-dataset`,
+    `step-task`, `step-split`, `step-preprocessing`, `step-models`,
+    `step-review`, orchestrated by `ml-wizard.tsx`): dataset choice with
+    schema preview, task/target/features, split settings, preprocessing
+    settings, catalog-driven algorithm and hyperparameter selection, and a
+    review step with debounced live validation, split preview and
+    create/save-or-create-and-train actions;
+  - `experiment/` execution and results workspace: header with status,
+    metadata and start/retry actions; honest training progress from finished
+    model counts; tabbed results (`overview-panel`, `comparison-panel` with
+    metric selector and charts, `classification-metrics-panel`,
+    `confusion-matrix-panel` heatmap + accessible table,
+    `regression-metrics-panel` with residual histogram, `predictions-panel`
+    with pagination/filter/stats, `model-details-panel` with artifact status
+    and `saved-prediction-form` for inference on new rows);
+  - `experiment/results-workspace.tsx` tablist and shared succeeded-model
+    selector, `experiment/experiment-workspace.tsx` status polling and cache
+    invalidation on terminal states.
 - `src/app/` — routes: `/` (Overview), `/datasets`, `/datasets/new`,
-  `/datasets/[id]` (Clean dataset, Download CSV, provenance banner),
-  `/datasets/[id]/cleaning` (Cleaning Studio workspace), `/analysis`,
-  `/datasets/[id]/analysis`, `/cleaning` (dataset picker).
+  `/datasets/[id]` (Clean dataset, Train ML model, Download CSV, provenance
+  banner), `/datasets/[id]/cleaning` (Cleaning Studio workspace), `/analysis`,
+  `/datasets/[id]/analysis`, `/cleaning` (dataset picker), `/ml` (ML
+  Laboratory landing), `/ml/new` (experiment wizard, optional `?dataset=`),
+  `/ml/experiments/[id]` (execution + results dashboard).
 
 Design tokens ("Scientific Workspace · Premium Light") live in
-`src/app/globals.css` as Tailwind v4 `@theme` variables. Placeholder modules
-(ML Lab, Settings) are shown disabled with a "Soon" badge — there are no
-placeholder pages or fake functionality.
+`src/app/globals.css` as Tailwind v4 `@theme` variables. Only Settings remains
+a disabled placeholder with a "Soon" badge — there are no placeholder pages or
+fake functionality.
 
 ## API (versioned)
 
