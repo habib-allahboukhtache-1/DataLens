@@ -6,6 +6,8 @@ runs with the same configuration and seed are reproducible. Tree ensembles run
 single-threaded (``n_jobs=1``) to keep CPU usage predictable.
 """
 
+import inspect
+import warnings
 from typing import Any
 
 from sklearn.compose import ColumnTransformer
@@ -15,6 +17,11 @@ from sklearn.neighbors import KNeighborsClassifier, KNeighborsRegressor
 from sklearn.pipeline import Pipeline
 from sklearn.svm import SVC, SVR
 from sklearn.tree import DecisionTreeClassifier, DecisionTreeRegressor
+
+# scikit-learn 1.10 renamed LogisticRegression's ``C`` to ``alpha`` (alpha = 1/C).
+_LOGISTIC_HAS_ALPHA = "alpha" in inspect.signature(LogisticRegression).parameters
+# ``probability`` may be removed from SVC in future releases.
+_SVC_SUPPORTS_PROBABILITY = "probability" in inspect.signature(SVC).parameters
 
 
 def build_estimator(
@@ -26,10 +33,15 @@ def build_estimator(
     """Create an unfitted estimator for the given algorithm and resolved params."""
     if task_type == "classification":
         if algorithm == "logistic_regression":
+            regularization: dict[str, Any]
+            if _LOGISTIC_HAS_ALPHA:
+                regularization = {"alpha": 1.0 / float(params["C"])}
+            else:
+                regularization = {"C": float(params["C"])}
             return LogisticRegression(
-                C=float(params["C"]),
                 max_iter=int(params["max_iter"]),
                 random_state=random_seed,
+                **regularization,
             )
         if algorithm == "decision_tree_classifier":
             return DecisionTreeClassifier(
@@ -53,13 +65,17 @@ def build_estimator(
                 n_jobs=1,
             )
         if algorithm == "svc_classifier":
-            return SVC(
-                C=float(params["C"]),
-                kernel=str(params["kernel"]),
-                gamma=str(params["gamma"]),
-                probability=True,
-                random_state=random_seed,
-            )
+            svc_kwargs: dict[str, Any] = {
+                "C": float(params["C"]),
+                "kernel": str(params["kernel"]),
+                "gamma": str(params["gamma"]),
+                "random_state": random_seed,
+            }
+            if _SVC_SUPPORTS_PROBABILITY:
+                svc_kwargs["probability"] = True
+            with warnings.catch_warnings():
+                warnings.simplefilter("ignore", FutureWarning)
+                return SVC(**svc_kwargs)
     elif task_type == "regression":
         if algorithm == "linear_regression":
             return LinearRegression(fit_intercept=bool(params["fit_intercept"]))
