@@ -24,6 +24,7 @@ CREATE TABLE IF NOT EXISTS ml_experiments (
     split_config_json      TEXT NOT NULL,
     preprocessing_config_json TEXT NOT NULL,
     algorithms_json        TEXT NOT NULL,
+    split_summary_json     TEXT,
     status                 TEXT NOT NULL,
     error                  TEXT,
     created_at             TEXT NOT NULL,
@@ -64,6 +65,7 @@ _SETTABLE_EXPERIMENT_FIELDS = {
     "error",
     "started_at",
     "completed_at",
+    "split_summary_json",
 }
 _SETTABLE_MODEL_FIELDS = {
     "status",
@@ -128,8 +130,8 @@ class MLRepository:
             conn.execute(
                 "INSERT INTO ml_experiments (id, name, dataset_id, task_type, target_column, "
                 "feature_columns_json, split_config_json, preprocessing_config_json, "
-                "algorithms_json, status, error, created_at, started_at, completed_at) "
-                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                "algorithms_json, split_summary_json, status, error, created_at, started_at, "
+                "completed_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 (
                     experiment.id,
                     experiment.name,
@@ -140,6 +142,9 @@ class MLRepository:
                     _dumps(experiment.split_config),
                     _dumps(experiment.preprocessing_config),
                     _dumps(experiment.algorithms),
+                    _dumps(experiment.split_summary)
+                    if experiment.split_summary is not None
+                    else None,
                     experiment.status,
                     experiment.error,
                     experiment.created_at.isoformat(),
@@ -201,6 +206,21 @@ class MLRepository:
                 values,
             )
 
+    def try_queue_experiment(self, experiment_id: str) -> bool:
+        """Atomically move a created/failed experiment to ``queued``.
+
+        Returns ``False`` when the experiment is not in a runnable state (for
+        example it is already queued or running), preventing double execution.
+        """
+        with self._connect() as conn:
+            cursor = conn.execute(
+                "UPDATE ml_experiments SET status = 'queued', error = NULL, "
+                "started_at = NULL, completed_at = NULL "
+                "WHERE id = ? AND status IN ('created', 'failed')",
+                (experiment_id,),
+            )
+            return cursor.rowcount > 0
+
     @staticmethod
     def _to_experiment(row: sqlite3.Row) -> MLExperimentRecord:
         return MLExperimentRecord(
@@ -213,6 +233,7 @@ class MLRepository:
             split_config=json.loads(row["split_config_json"]),
             preprocessing_config=json.loads(row["preprocessing_config_json"]),
             algorithms=json.loads(row["algorithms_json"]),
+            split_summary=_loads(row["split_summary_json"]),
             status=row["status"],
             error=row["error"],
             created_at=_parse_dt(row["created_at"]),

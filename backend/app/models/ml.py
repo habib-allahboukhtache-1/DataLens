@@ -29,6 +29,7 @@ class MLExperimentRecord:
     split_config: dict[str, Any]
     preprocessing_config: dict[str, Any]
     algorithms: list[dict[str, Any]]
+    split_summary: dict[str, Any] | None = None
     status: str = "created"
     error: str | None = None
     created_at: datetime | None = None
