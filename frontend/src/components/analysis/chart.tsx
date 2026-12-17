@@ -9,6 +9,7 @@
 import { BarChart, HeatmapChart } from "echarts/charts";
 import {
   GridComponent,
+  LegendComponent,
   TooltipComponent,
   VisualMapComponent,
 } from "echarts/components";
@@ -19,7 +20,15 @@ import * as React from "react";
 
 import { cn } from "@/lib/utils";
 
-echarts.use([BarChart, HeatmapChart, GridComponent, TooltipComponent, VisualMapComponent, CanvasRenderer]);
+echarts.use([
+  BarChart,
+  HeatmapChart,
+  GridComponent,
+  LegendComponent,
+  TooltipComponent,
+  VisualMapComponent,
+  CanvasRenderer,
+]);
 
 interface ChartProps {
   option: EChartsCoreOption;
