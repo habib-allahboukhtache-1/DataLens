@@ -12,10 +12,12 @@ full-stack application:
   operations, validate it against the real data, preview exact full-dataset
   effects plus limited row samples, and apply it to generate a **new** cleaned
   dataset. The source dataset and its file are never modified.
-
-> ML experiments are **not** implemented yet — the architecture is
-> deliberately modular so that engine can be added next. See
-> [docs/architecture.md](docs/architecture.md).
+- **ML Laboratory** — configure classification or regression experiments
+  through a six-step wizard, train up to six scikit-learn algorithms on CPU,
+  compare them on held-out test metrics, inspect the confusion matrix and
+  paginated predictions, and run inference with saved model pipelines.
+  Preprocessing is fitted on the training split only. See
+  [docs/architecture.md](docs/architecture.md).
 
 ## Stack
 
