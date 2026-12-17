@@ -114,6 +114,95 @@ keeps row transport to the browser bounded by the preview limit. Logging
 (`dataworkbench.cleaning`) records validation/preview/apply summaries and
 failures without logging row data.
 
+## ML engine (`app/engines/ml/`)
+
+Pure scikit-learn/NumPy/Polars computation with no FastAPI imports; the
+`MLExperimentEngine` facade is the only entry point used by
+`services/ml_service.py`.
+
+- `schemas.py` — request/config schemas (`ExperimentConfig`, `SplitConfig`,
+  `PreprocessingConfig`, `ValidationResponse`, `SplitSummary`, `PredictionRow`,
+  `PredictRequest/Response`), task types and metric constants.
+- `catalog.py` — single source of truth for the wizard: algorithms per task
+  (classification: Logistic Regression, Decision Tree, Random Forest, KNN, SVC;
+  regression: Linear Regression, Ridge, Decision Tree, Random Forest, KNN, SVR),
+  their small validated hyperparameter specs (kind, bounds, options, defaults),
+  selectable metrics with direction, backend defaults and limits.
+- `validators.py` — rejects invalid configs with actionable messages: unknown
+  dataset/columns, duplicate or target-overlapping features, task/target kind
+  mismatches, too few rows/classes, missing-target fraction above the cap (never
+  silently discarded), infeasible stratified or test splits, unknown algorithms,
+  duplicate algorithm selections, out-of-range hyperparameters and invalid
+  preprocessing options. Warnings (e.g. very small test sets, high
+  cardinality) are reported separately from errors.
+- `splitting.py` — deterministic train/test split over usable rows (present
+  target): configurable test size and seed, stratified for classification when
+  requested and feasible, random otherwise. Reports total/usable/excluded,
+  train/test counts, effective test fraction, seed, requested vs applied
+  strategy. Rows with a missing target are excluded and reported, never
+  imputed.
+- `preprocessing.py` / `training.py` — for each model a fresh
+  `Pipeline([("preprocess", ColumnTransformer), ("model", estimator)])`:
+  numeric columns get imputation (mean/median/constant) plus optional
+  standard/min-max scaling; categorical columns get imputation
+  (most-frequent/constant) plus one-hot encoding with
+  `handle_unknown="ignore"`. The transformer is fitted **only on `X_train`**
+  and applied unchanged to `X_test` (no leakage; covered by tests that compare
+  fitted statistics with train-only values). The feature matrix is built from
+  Polars as an object matrix: numeric cells as floats with NaN for missing,
+  categorical cells as strings, nulls as NaN.
+- `evaluation.py` — classification: accuracy, precision/recall/F1 (macro and
+  weighted), per-class report, confusion matrix (labels × labels) and class
+  error distribution; regression: MAE, MSE, RMSE, R² (undefined values become
+  `null`, never NaN JSON) and a residual histogram (residual = actual −
+  predicted). All metrics come from real predictions on the held-out test
+  split. Comparison ranks succeeded models by one user-selected primary metric
+  (ties keep input order; MAE/RMSE/MSE are lower-is-better) and explicitly
+  states that rank 1 is best for that metric only.
+- `predictions.py` — builds per-row prediction payloads (classification:
+  actual/predicted/correct/probabilities; regression: actual/predicted/
+  residual/absolute error), full-test-set stats and error distribution, and
+  filters/paginates stored rows server-side; only the requested page is
+  serialized to the browser. Raw prediction rows are validated for the
+  saved-model endpoint.
+- `engine.py` — orchestration: prepare the dataset snapshot, split, fit each
+  configured algorithm independently, time each fit, evaluate once on the test
+  split and save artifacts. One model failing never stops the others (its
+  error is recorded and truncated); a per-model training-time budget
+  (`ml_max_training_seconds`) is checked before each model, and remaining slots
+  are marked failed with a budget message when exhausted.
+
+Run lifecycle: create → `created`; `POST /run` atomically transitions to
+`queued` (allowed from `created` or `failed`; a retry clears only that
+experiment's own artifacts and model slots) and training executes as a FastAPI
+background task. The experiment becomes `running`, then one of `completed`
+(all succeeded), `completed_with_errors` (some failed) or `failed` (all
+failed). Model slots move `pending` → `running` → `succeeded`/`failed`.
+`GET .../status` exposes per-model states and finished/total counters used by
+the frontend progress bar (no simulated progress). Dataset loading,
+validation and pipeline preparation are re-done at run time from the stored
+configuration, so a run never trusts stale client state.
+
+### ML persistence and artifacts
+
+SQLite stores metadata only (`repositories/ml_repository.py`):
+
+- `ml_experiments` — configuration JSON (features, split, preprocessing,
+  algorithms), status, error, timestamps and the stored split summary.
+- `ml_models` — one row per configured algorithm: algorithm, display name,
+  status, position, params, duration, train/test rows, metrics, classification
+  report, confusion matrix, classes, error distribution, error and artifact
+  filename.
+
+Large prediction arrays and fitted estimators are **not** stored in SQLite.
+`services/ml_artifacts.py` (`MLArtifactStore`) writes them under
+`backend/storage/ml_artifacts/<experiment_id>/<model_id>.joblib` (fitted
+pipeline + metadata) and `<model_id>.predictions.json` (test predictions).
+Paths are built exclusively from validated UUIDs (traversal-safe), writes are
+atomic (temp file + `os.replace`), and only the owning experiment/model can
+overwrite its own files. Missing, corrupted or identity-mismatched artifacts
+raise `artifact_unavailable` (409) with a retrain hint instead of a crash.
+
 ## Pipeline storage
 
 SQLite tables (created/migrated on startup in `DatasetRepository.init`):
