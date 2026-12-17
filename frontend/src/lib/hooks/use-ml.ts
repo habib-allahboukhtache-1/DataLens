@@ -16,7 +16,6 @@ import {
   runMlExperiment,
   type ExperimentConfigPayload,
   type ExperimentDetail,
-  type ModelDetail,
   type PredictResponse,
   type PredictionsQuery,
 } from "@/lib/api/ml";

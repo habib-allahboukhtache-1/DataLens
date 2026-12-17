@@ -247,7 +247,6 @@ export function confusionHeatmapOption(
 /** Error distribution chart for classification (class errors) or regression (residuals). */
 export function errorDistributionOption(
   distribution: ErrorDistribution | null,
-  taskType: "classification" | "regression",
 ): EChartsCoreOption | null {
   if (!distribution) return null;
   if (distribution.kind === "residual_histogram") {

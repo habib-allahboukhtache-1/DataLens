@@ -55,8 +55,8 @@ export function PredictionsPanel({
     [predictionsQuery.data?.error_distribution],
   );
   const distributionOption = React.useMemo(
-    () => errorDistributionOption(distribution, taskType),
-    [distribution, taskType],
+    () => errorDistributionOption(distribution),
+    [distribution],
   );
 
   if (!model) {

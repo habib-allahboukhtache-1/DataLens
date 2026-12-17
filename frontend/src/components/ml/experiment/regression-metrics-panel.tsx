@@ -44,7 +44,7 @@ export function RegressionMetricsPanel({ model }: { model: ModelOut | undefined 
     [model?.error_distribution],
   );
   const chartOption = React.useMemo(
-    () => errorDistributionOption(distribution, "regression"),
+    () => errorDistributionOption(distribution),
     [distribution],
   );
 

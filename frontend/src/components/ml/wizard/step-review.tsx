@@ -12,8 +12,6 @@ import {
   Scissors,
   SlidersHorizontal,
 } from "lucide-react";
-import Link from "next/link";
-
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import type { MLCatalogResponse, ValidationResponse } from "@/lib/api/ml";
@@ -23,7 +21,6 @@ import {
   formatNumber,
   formatParamValue,
   formatRatio,
-  metricLabel,
   numericalSummary,
 } from "@/lib/ml";
 import {
