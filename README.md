@@ -221,7 +221,7 @@ docs/       Architecture notes
 ```
 
 Compute is isolated behind engine classes (`PreviewEngine`,
-`PolarsDatasetProfiler`, `PolarsCleaningEngine`) that return plain Pydantic
-models and know nothing about FastAPI, so a future GPU engine (cuDF/RAPIDS)
-could be introduced without changing the API or UI. No GPU dependencies are
-installed in this milestone.
+`PolarsDatasetProfiler`, `PolarsCleaningEngine`, `MLExperimentEngine`) that
+return plain Pydantic models and know nothing about FastAPI, so a future GPU
+engine (cuDF/RAPIDS) could be introduced without changing the API or UI. No GPU
+dependencies are installed.
