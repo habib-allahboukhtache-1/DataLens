@@ -24,12 +24,37 @@ export class ApiError extends Error {
   }
 }
 
+interface ValidationIssue {
+  loc?: (string | number)[];
+  msg?: string;
+}
+
+/** Turn FastAPI's request-validation issue list into a readable sentence. */
+function describeValidationIssues(issues: ValidationIssue[]): string {
+  const parts = issues
+    .map((issue) => {
+      const location = (issue.loc ?? []).filter((part) => part !== "body").join(".");
+      if (!issue.msg) return location;
+      return location ? `${location}: ${issue.msg}` : issue.msg;
+    })
+    .filter((part) => part.length > 0);
+  return parts.join("; ");
+}
+
 async function parseError(response: Response): Promise<ApiError> {
   let message = `Request failed (${response.status}).`;
   let code = "request_failed";
   try {
-    const body = (await response.json()) as { detail?: string; code?: string };
-    if (typeof body.detail === "string" && body.detail.length > 0) message = body.detail;
+    const body = (await response.json()) as {
+      detail?: string | ValidationIssue[];
+      code?: string;
+    };
+    if (typeof body.detail === "string" && body.detail.length > 0) {
+      message = body.detail;
+    } else if (Array.isArray(body.detail)) {
+      const described = describeValidationIssues(body.detail);
+      if (described) message = described;
+    }
     if (typeof body.code === "string" && body.code.length > 0) code = body.code;
   } catch {
     // Non-JSON error body: keep the generic message above.
