@@ -25,6 +25,8 @@ CREATE TABLE IF NOT EXISTS ml_experiments (
     preprocessing_config_json TEXT NOT NULL,
     algorithms_json        TEXT NOT NULL,
     split_summary_json     TEXT,
+    numeric_columns_json   TEXT,
+    categorical_columns_json TEXT,
     status                 TEXT NOT NULL,
     error                  TEXT,
     created_at             TEXT NOT NULL,
@@ -130,8 +132,9 @@ class MLRepository:
             conn.execute(
                 "INSERT INTO ml_experiments (id, name, dataset_id, task_type, target_column, "
                 "feature_columns_json, split_config_json, preprocessing_config_json, "
-                "algorithms_json, split_summary_json, status, error, created_at, started_at, "
-                "completed_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                "algorithms_json, split_summary_json, numeric_columns_json, "
+                "categorical_columns_json, status, error, created_at, started_at, "
+                "completed_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 (
                     experiment.id,
                     experiment.name,
@@ -144,6 +147,12 @@ class MLRepository:
                     _dumps(experiment.algorithms),
                     _dumps(experiment.split_summary)
                     if experiment.split_summary is not None
+                    else None,
+                    _dumps(experiment.numeric_columns)
+                    if experiment.numeric_columns is not None
+                    else None,
+                    _dumps(experiment.categorical_columns)
+                    if experiment.categorical_columns is not None
                     else None,
                     experiment.status,
                     experiment.error,
@@ -234,6 +243,8 @@ class MLRepository:
             preprocessing_config=json.loads(row["preprocessing_config_json"]),
             algorithms=json.loads(row["algorithms_json"]),
             split_summary=_loads(row["split_summary_json"]),
+            numeric_columns=_loads(row["numeric_columns_json"]),
+            categorical_columns=_loads(row["categorical_columns_json"]),
             status=row["status"],
             error=row["error"],
             created_at=_parse_dt(row["created_at"]),
