@@ -1,7 +1,7 @@
 """Validation tests for ML experiment configurations (engine level)."""
 
-import pytest
 import polars as pl
+import pytest
 from pydantic import ValidationError
 
 from app.engines.ml.schemas import ExperimentConfig
