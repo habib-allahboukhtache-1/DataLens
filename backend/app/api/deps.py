@@ -3,6 +3,7 @@
 from fastapi import Request
 
 from app.core.config import Settings
+from app.services.cleaning_service import CleaningService
 from app.services.dataset_service import DatasetService
 from app.services.profiling_service import ProfilingService
 
@@ -17,3 +18,7 @@ def get_dataset_service(request: Request) -> DatasetService:
 
 def get_profiling_service(request: Request) -> ProfilingService:
     return request.app.state.profiling_service
+
+
+def get_cleaning_service(request: Request) -> CleaningService:
+    return request.app.state.cleaning_service

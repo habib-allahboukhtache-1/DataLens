@@ -1,6 +1,7 @@
 """Dataset routes: upload, list, detail, paginated preview."""
 
 from fastapi import APIRouter, Depends, File, Query, UploadFile
+from fastapi.responses import FileResponse
 
 from app.api.deps import get_dataset_service, get_settings
 from app.core.config import Settings
@@ -58,4 +59,25 @@ def preview_dataset(
         total_rows=result["total_rows"],
         offset=result["offset"],
         limit=result["limit"],
+    )
+
+
+@router.get(
+    "/{dataset_id}/download",
+    response_class=FileResponse,
+    summary="Download the stored dataset as CSV",
+    description=(
+        "Streams the stored CSV file (original uploads or generated cleaned "
+        "datasets) as an attachment. The file is never modified."
+    ),
+)
+def download_dataset(
+    dataset_id: str,
+    service: DatasetService = Depends(get_dataset_service),
+) -> FileResponse:
+    record, path = service.download(dataset_id)
+    return FileResponse(
+        path,
+        media_type="text/csv",
+        filename=record.original_filename,
     )

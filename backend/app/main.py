@@ -14,9 +14,11 @@ from app.api.router import api_router
 from app.core.config import Settings
 from app.core.errors import register_error_handlers
 from app.core.logging import configure_logging
+from app.engines.cleaning import PolarsCleaningEngine
 from app.engines.polars_engine import PolarsPreviewEngine
 from app.engines.profiling import PolarsDatasetProfiler
 from app.repositories.dataset_repository import DatasetRepository
+from app.services.cleaning_service import CleaningService
 from app.services.dataset_service import DatasetService
 from app.services.profiling_service import ProfilingService
 from app.services.storage import DatasetStorage
@@ -29,17 +31,25 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     repository = DatasetRepository(settings.database_path)
     repository.init()
     storage = DatasetStorage(settings.datasets_dir)
+    preview_engine = PolarsPreviewEngine()
     dataset_service = DatasetService(
         settings=settings,
         repository=repository,
         storage=storage,
-        engine=PolarsPreviewEngine(),
+        engine=preview_engine,
     )
     profiling_service = ProfilingService(
         settings=settings,
         repository=repository,
         storage=storage,
         profiler=PolarsDatasetProfiler(),
+    )
+    cleaning_service = CleaningService(
+        settings=settings,
+        repository=repository,
+        storage=storage,
+        engine=PolarsCleaningEngine(),
+        preview_engine=preview_engine,
     )
 
     @asynccontextmanager
@@ -55,6 +65,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.dataset_repository = repository
     app.state.dataset_service = dataset_service
     app.state.profiling_service = profiling_service
+    app.state.cleaning_service = cleaning_service
 
     app.add_middleware(
         CORSMiddleware,
