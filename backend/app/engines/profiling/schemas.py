@@ -158,4 +158,8 @@ class CorrelationResponse(BaseModel):
     truncated: bool = Field(
         description="True when the numeric-column cap was reached and some columns were omitted."
     )
+    compute_backend: str = Field(
+        default="cpu",
+        description="Backend that actually computed the Pearson matrices ('cpu' or 'gpu').",
+    )
     method_notes: str

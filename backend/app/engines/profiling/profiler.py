@@ -37,7 +37,8 @@ class PolarsDatasetProfiler:
     ) -> ComputedProfile:
         df = scan_dataset_csv(path).collect()
         columns = [profile_column(df[name], name) for name in df.columns]
-        duplicate_rows = count_duplicate_rows(path)
+        # Reuse the parsed frame instead of re-reading the CSV through DuckDB.
+        duplicate_rows = count_duplicate_rows(df)
 
         kinds: dict[str, int] = {}
         for column in columns:

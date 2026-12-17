@@ -5,8 +5,10 @@ values are present), which is why each cell can have a different sample size.
 They are descriptive only - correlation does not imply causation.
 """
 
+import numpy as np
 import polars as pl
 
+from app.engines.compute.ops import pearson_correlation_matrix
 from app.engines.profiling.column_profiler import finite_or_none
 from app.engines.profiling.schemas import CorrelationResponse
 
@@ -43,30 +45,57 @@ def _corr(pair: pl.DataFrame, a: str, b: str, method: str) -> float | None:
     return finite_or_none(value)
 
 
+def _numeric_matrix(
+    df: pl.DataFrame, columns: list[str]
+) -> tuple[np.ndarray, np.ndarray]:
+    """Float matrix (NaN for missing) plus the boolean mask of present cells."""
+    width = len(columns)
+    height = df.height
+    values = np.full((height, width), np.nan, dtype=np.float64)
+    valid = np.zeros((height, width), dtype=bool)
+    for index, name in enumerate(columns):
+        series = df[name].cast(pl.Float64)
+        array = series.to_numpy(allow_copy=True)
+        mask = ~(np.isnan(array) | series.is_null().to_numpy())
+        values[:, index] = np.where(mask, array, np.nan)
+        valid[:, index] = mask
+    return values, valid
+
+
 def correlate(
-    df: pl.DataFrame, dataset_id: str, min_observations: int = MIN_PAIR_OBSERVATIONS
+    df: pl.DataFrame,
+    dataset_id: str,
+    min_observations: int = MIN_PAIR_OBSERVATIONS,
+    compute: str = "cpu",
 ) -> CorrelationResponse:
     available = numeric_columns(df)
     columns = available[:MAX_CORRELATION_COLUMNS]
     size = len(columns)
 
-    pearson: list[list[float | None]] = [[None] * size for _ in range(size)]
     spearman: list[list[float | None]] = [[None] * size for _ in range(size)]
+    pearson: list[list[float | None]] = [[None] * size for _ in range(size)]
+    compute_backend = "cpu"
+
+    if size > 0:
+        values, valid = _numeric_matrix(df, columns)
+        outcome = pearson_correlation_matrix(
+            values, valid, backend="gpu" if compute == "gpu" else "cpu"
+        )
+        pearson = outcome.matrix
+        compute_backend = outcome.backend
 
     for i in range(size):
-        # Diagonal: defined only for non-constant columns with enough values.
-        values = df[columns[i]].drop_nulls()
-        if values.dtype.is_float():
-            values = values.drop_nans()
-        if len(values) >= min_observations and values.std() != 0:
-            pearson[i][i] = spearman[i][i] = 1.0
+        # Spearman diagonal: defined only for non-constant columns with enough values.
+        values_i = df[columns[i]].drop_nulls()
+        if values_i.dtype.is_float():
+            values_i = values_i.drop_nans()
+        if len(values_i) >= min_observations and values_i.std() != 0:
+            spearman[i][i] = 1.0
         for j in range(i + 1, size):
             pair = _pair(df[columns[i]], df[columns[j]])
             if len(pair) < min_observations:
                 continue
-            p = _corr(pair, columns[i], columns[j], "pearson")
             s = _corr(pair, columns[i], columns[j], "spearman")
-            pearson[i][j] = pearson[j][i] = p
             spearman[i][j] = spearman[j][i] = s
 
     return CorrelationResponse(
@@ -75,6 +104,7 @@ def correlate(
         pearson=pearson,
         spearman=spearman,
         min_pair_observations=min_observations,
+        compute_backend=compute_backend,
         truncated=len(available) > MAX_CORRELATION_COLUMNS,
         method_notes=(
             "Pearson measures linear association; Spearman measures monotonic association "

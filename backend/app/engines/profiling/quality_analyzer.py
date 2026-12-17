@@ -41,20 +41,30 @@ HIGH_CARDINALITY_RATIO = 0.95
 HIGH_MISSING_THRESHOLD = 50.0
 
 
-def count_duplicate_rows(path: Path) -> int | None:
-    """Count rows identical to an earlier row across all columns, via DuckDB."""
+def count_duplicate_rows(source: pl.DataFrame | Path) -> int | None:
+    """Count rows identical to an earlier row across all columns.
+
+    Accepts an already-parsed frame (preferred: no second CSV parse) or a CSV
+    path for standalone use. Missing values compare equal, matching the
+    previous DuckDB implementation.
+    """
     try:
+        if isinstance(source, pl.DataFrame):
+            # Rows repeated beyond their first occurrence (same definition as
+            # COUNT(*) - COUNT(DISTINCT *)). is_duplicated() would also flag the
+            # first occurrence of every repeated row.
+            return int(source.height - source.unique().height)
         import duckdb
 
         with duckdb.connect() as con:
             result = con.execute(
                 "SELECT (SELECT COUNT(*) FROM read_csv_auto(?)) - "
                 "(SELECT COUNT(*) FROM (SELECT DISTINCT * FROM read_csv_auto(?)))",
-                [str(path), str(path)],
+                [str(source), str(source)],
             ).fetchone()
         return int(result[0]) if result else None
     except Exception:
-        logger.exception("Duplicate-row detection failed for %s", path)
+        logger.exception("Duplicate-row detection failed for %s", source)
         return None
 
 
