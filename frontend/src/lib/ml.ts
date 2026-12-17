@@ -236,3 +236,39 @@ export function runActionLabel(status: string): string | null {
   if (status === "failed") return "Retry training";
   return null;
 }
+
+/**
+ * Local metric descriptions used only while the catalog request is still in
+ * flight (or if it failed). The backend catalog is the source of truth.
+ */
+export function fallbackMetricSpecs(taskType: TaskType): MetricSpec[] {
+  if (taskType === "classification") {
+    const entries: [string, string][] = [
+      ["accuracy", "Share of held-out test rows classified correctly."],
+      ["f1_macro", "Unweighted mean F1 across classes; treats every class equally."],
+      ["f1_weighted", "Mean F1 weighted by each class's support in the test split."],
+      ["precision_macro", "Unweighted mean precision across classes."],
+      ["precision_weighted", "Mean precision weighted by class support."],
+      ["recall_macro", "Unweighted mean recall across classes."],
+      ["recall_weighted", "Mean recall weighted by class support."],
+    ];
+    return entries.map(([key, description]) => ({
+      key,
+      label: METRIC_FALLBACK_LABELS[key] ?? key,
+      direction: "higher" as const,
+      description,
+    }));
+  }
+  const entries: [string, string, "lower" | "higher"][] = [
+    ["r2", "Coefficient of determination; 1 is perfect, lower can be negative.", "higher"],
+    ["mae", "Mean absolute error in target units.", "lower"],
+    ["rmse", "Root mean squared error in target units.", "lower"],
+    ["mse", "Mean squared error in squared target units.", "lower"],
+  ];
+  return entries.map(([key, description, direction]) => ({
+    key,
+    label: METRIC_FALLBACK_LABELS[key] ?? key,
+    direction,
+    description,
+  }));
+}
