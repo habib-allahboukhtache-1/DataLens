@@ -8,6 +8,7 @@ import {
   Columns3,
   Download,
   FileSpreadsheet,
+  FlaskConical,
   Rows3,
   Wand2,
 } from "lucide-react";
@@ -137,6 +138,12 @@ export default function DatasetDetailPage() {
               <Link href={`/datasets/${dataset.id}/cleaning`}>
                 <Wand2 aria-hidden />
                 Clean dataset
+              </Link>
+            </Button>
+            <Button asChild variant="outline" size="sm">
+              <Link href={`/ml/new?dataset=${encodeURIComponent(dataset.id)}`}>
+                <FlaskConical aria-hidden />
+                Train ML model
               </Link>
             </Button>
             <Button asChild size="sm">
