@@ -6,7 +6,8 @@ response.
 """
 
 import math
-from typing import Any, Sequence
+from collections.abc import Sequence
+from typing import Any
 
 import numpy as np
 
@@ -138,14 +139,14 @@ def validate_raw_prediction_rows(
     rather than a 500 response.
     """
     if not isinstance(raw_rows, list):
-        raise ValueError("Prediction rows must be a list.")
+        raise TypeError("Prediction rows must be a list.")
     normalized: list[dict[str, Any]] = []
     for position, raw in enumerate(raw_rows):
         if not isinstance(raw, dict):
-            raise ValueError(f"Prediction row {position} is not an object.")
+            raise TypeError(f"Prediction row {position} is not an object.")
         index = raw.get("index")
         if isinstance(index, bool) or not isinstance(index, int):
-            raise ValueError(f"Prediction row {position} has an invalid index.")
+            raise TypeError(f"Prediction row {position} has an invalid index.")
         if "actual" not in raw or "predicted" not in raw:
             raise ValueError(f"Prediction row {position} is missing actual/predicted values.")
         if task_type == "classification":

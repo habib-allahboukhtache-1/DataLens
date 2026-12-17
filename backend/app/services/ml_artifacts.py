@@ -19,8 +19,9 @@ import json
 import os
 import re
 import uuid
+from collections.abc import Callable
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any
 
 import joblib
 
@@ -98,7 +99,8 @@ class MLArtifactStore:
 
         def _write(tmp: Path) -> None:
             joblib.dump(payload, tmp)
-            with tmp.open("rb") as handle:
+            # fsync requires a writable handle on Windows, hence "r+b".
+            with tmp.open("r+b") as handle:
                 os.fsync(handle.fileno())
 
         _atomic_write(path, _write)
