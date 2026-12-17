@@ -53,7 +53,7 @@ export default function OverviewPage() {
   return (
     <>
       <PageHeader
-        title="Overview"
+        title="Welcome to DataWorkbench"
         description="Your workspace at a glance. Upload a CSV dataset to start exploring, profiling and analysis."
         actions={
           <Button asChild>

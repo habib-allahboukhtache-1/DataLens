@@ -1,6 +1,7 @@
 "use client";
 
 import { X } from "lucide-react";
+import { usePathname } from "next/navigation";
 import * as React from "react";
 
 import { Button } from "@/components/ui/button";
@@ -14,7 +15,13 @@ import { Topbar } from "./topbar";
  * navigation on mobile, compact topbar with breadcrumbs.
  */
 export function AppShell({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname();
   const [mobileNavOpen, setMobileNavOpen] = React.useState(false);
+
+  // Close the mobile drawer whenever the route changes (e.g. after tapping a link).
+  React.useEffect(() => {
+    setMobileNavOpen(false);
+  }, [pathname]);
 
   React.useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {

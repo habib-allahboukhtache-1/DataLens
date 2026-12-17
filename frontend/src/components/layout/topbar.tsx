@@ -89,12 +89,14 @@ export function Topbar({ onMenuClick }: { onMenuClick: () => void }) {
 
       <div className="ml-auto flex items-center gap-4">
         <ApiStatus />
-        <Button asChild size="sm">
-          <Link href="/datasets/new">
-            <Upload aria-hidden />
-            Upload CSV
-          </Link>
-        </Button>
+        {pathname !== "/datasets/new" ? (
+          <Button asChild size="sm">
+            <Link href="/datasets/new">
+              <Upload aria-hidden />
+              Upload CSV
+            </Link>
+          </Button>
+        ) : null}
       </div>
     </header>
   );

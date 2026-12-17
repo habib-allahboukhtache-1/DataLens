@@ -50,7 +50,6 @@ export function UploadDropzone({ file, onFileSelected, disabled }: UploadDropzon
       <div
         role="button"
         tabIndex={disabled ? -1 : 0}
-        aria-label="Drag & drop your CSV here, or browse files"
         aria-disabled={disabled || undefined}
         onClick={() => !disabled && inputRef.current?.click()}
         onKeyDown={(event) => {
@@ -92,6 +91,7 @@ export function UploadDropzone({ file, onFileSelected, disabled }: UploadDropzon
           ref={inputRef}
           type="file"
           accept=".csv,text/csv"
+          aria-label="Choose a CSV file"
           className="sr-only"
           disabled={disabled}
           onChange={(event) => {
