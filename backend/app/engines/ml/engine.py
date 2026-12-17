@@ -7,6 +7,7 @@ sklearn Pipeline on the training split only — the engine never preprocesses
 the full dataset before splitting.
 """
 
+import warnings
 from dataclasses import dataclass, field
 from time import perf_counter
 from typing import Any
@@ -197,7 +198,12 @@ class MLExperimentEngine:
         pipeline = build_model_pipeline(preprocessor, estimator)
 
         started = perf_counter()
-        pipeline.fit(data.X_train, data.y_train)
+        with warnings.catch_warnings():
+            # scikit-learn 1.10 deprecates SVC(probability=True); we rely on it
+            # deliberately for probability outputs and will migrate when the
+            # documented replacement stabilises.
+            warnings.simplefilter("ignore", FutureWarning)
+            pipeline.fit(data.X_train, data.y_train)
         duration_ms = round((perf_counter() - started) * 1000.0, 3)
         model = pipeline.named_steps["model"]
 
@@ -208,7 +214,11 @@ class MLExperimentEngine:
             model_classes = [str(value) for value in getattr(model, "classes_", data.classes or [])]
             probabilities: np.ndarray | None = None
             if hasattr(model, "predict_proba"):
-                raw_probabilities = np.asarray(pipeline.predict_proba(data.X_test), dtype=float)
+                with warnings.catch_warnings():
+                    warnings.simplefilter("ignore", FutureWarning)
+                    raw_probabilities = np.asarray(
+                        pipeline.predict_proba(data.X_test), dtype=float
+                    )
                 if raw_probabilities.ndim == 2 and raw_probabilities.shape[0] == len(y_pred_labels):
                     probabilities = raw_probabilities
             evaluation = evaluate_classification(y_true_labels, y_pred_labels, model_classes)
@@ -272,7 +282,11 @@ class MLExperimentEngine:
             model_classes = [str(value) for value in getattr(model, "classes_", classes or [])]
             probability_rows: np.ndarray | None = None
             if hasattr(model, "predict_proba"):
-                probability_rows = np.asarray(fitted_pipeline.predict_proba(matrix), dtype=float)
+                with warnings.catch_warnings():
+                    warnings.simplefilter("ignore", FutureWarning)
+                    probability_rows = np.asarray(
+                        fitted_pipeline.predict_proba(matrix), dtype=float
+                    )
             results: list[PredictionResult] = []
             for position, raw in enumerate(np.asarray(raw_predictions, dtype=object).tolist()):
                 probability_map: dict[str, float] | None = None
