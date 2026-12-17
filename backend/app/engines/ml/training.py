@@ -1,0 +1,120 @@
+"""Scikit-learn estimator factories for every supported algorithm.
+
+Only the curated hyperparameters validated by the catalog are forwarded.
+Every estimator receives an explicit ``random_state`` where it is randomized so
+runs with the same configuration and seed are reproducible. Tree ensembles run
+single-threaded (``n_jobs=1``) to keep CPU usage predictable.
+"""
+
+from typing import Any
+
+from sklearn.compose import ColumnTransformer
+from sklearn.ensemble import RandomForestClassifier, RandomForestRegressor
+from sklearn.linear_model import LinearRegression, LogisticRegression, Ridge
+from sklearn.neighbors import KNeighborsClassifier, KNeighborsRegressor
+from sklearn.pipeline import Pipeline
+from sklearn.svm import SVC, SVR
+from sklearn.tree import DecisionTreeClassifier, DecisionTreeRegressor
+
+
+def build_estimator(
+    task_type: str,
+    algorithm: str,
+    params: dict[str, Any],
+    random_seed: int,
+) -> Any:
+    """Create an unfitted estimator for the given algorithm and resolved params."""
+    if task_type == "classification":
+        if algorithm == "logistic_regression":
+            return LogisticRegression(
+                C=float(params["C"]),
+                max_iter=int(params["max_iter"]),
+                random_state=random_seed,
+            )
+        if algorithm == "decision_tree_classifier":
+            return DecisionTreeClassifier(
+                criterion=str(params["criterion"]),
+                max_depth=params.get("max_depth"),
+                min_samples_leaf=int(params["min_samples_leaf"]),
+                random_state=random_seed,
+            )
+        if algorithm == "random_forest_classifier":
+            return RandomForestClassifier(
+                n_estimators=int(params["n_estimators"]),
+                max_depth=params.get("max_depth"),
+                min_samples_leaf=int(params["min_samples_leaf"]),
+                random_state=random_seed,
+                n_jobs=1,
+            )
+        if algorithm == "knn_classifier":
+            return KNeighborsClassifier(
+                n_neighbors=int(params["n_neighbors"]),
+                weights=str(params["weights"]),
+                n_jobs=1,
+            )
+        if algorithm == "svc_classifier":
+            return SVC(
+                C=float(params["C"]),
+                kernel=str(params["kernel"]),
+                gamma=str(params["gamma"]),
+                probability=True,
+                random_state=random_seed,
+            )
+    elif task_type == "regression":
+        if algorithm == "linear_regression":
+            return LinearRegression(fit_intercept=bool(params["fit_intercept"]))
+        if algorithm == "ridge_regression":
+            return Ridge(
+                alpha=float(params["alpha"]),
+                fit_intercept=bool(params["fit_intercept"]),
+                random_state=random_seed,
+            )
+        if algorithm == "decision_tree_regressor":
+            return DecisionTreeRegressor(
+                criterion=str(params["criterion"]),
+                max_depth=params.get("max_depth"),
+                min_samples_leaf=int(params["min_samples_leaf"]),
+                random_state=random_seed,
+            )
+        if algorithm == "random_forest_regressor":
+            return RandomForestRegressor(
+                n_estimators=int(params["n_estimators"]),
+                max_depth=params.get("max_depth"),
+                min_samples_leaf=int(params["min_samples_leaf"]),
+                random_state=random_seed,
+                n_jobs=1,
+            )
+        if algorithm == "knn_regressor":
+            return KNeighborsRegressor(
+                n_neighbors=int(params["n_neighbors"]),
+                weights=str(params["weights"]),
+                n_jobs=1,
+            )
+        if algorithm == "svr_regressor":
+            return SVR(
+                C=float(params["C"]),
+                epsilon=float(params["epsilon"]),
+                kernel=str(params["kernel"]),
+                gamma=str(params["gamma"]),
+            )
+    raise ValueError(f"Unsupported algorithm '{algorithm}' for task '{task_type}'.")
+
+
+def build_model_pipeline(
+    preprocessor: ColumnTransformer,
+    estimator: Any,
+) -> Pipeline:
+    """Compose preprocessing and estimator into a single sklearn Pipeline.
+
+    Fitting the pipeline fits the preprocessor on the training rows only.
+    """
+    return Pipeline(
+        steps=[
+            ("preprocess", preprocessor),
+            ("model", estimator),
+        ]
+    )
+
+
+def supports_probabilities(estimator: Any) -> bool:
+    return hasattr(estimator, "predict_proba")
