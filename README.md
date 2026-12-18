@@ -187,6 +187,16 @@ images or recreating containers never erases user data. Full instructions,
 environment reference, HTTPS, backups and rollback live in
 [docs/deployment.md](docs/deployment.md).
 
+For the zero-cost public deployment (Oracle Cloud Always Free ARM VM,
+DuckDNS, Caddy/HTTPS, Gemini free tier) follow the complete manual
+[docs/DEPLOYMENT_FROM_ZERO.md](docs/DEPLOYMENT_FROM_ZERO.md). The production
+stack with the HTTPS reverse proxy is:
+
+```powershell
+Copy-Item .env.production.example .env   # edit domain + e-mail in deploy/Caddyfile
+docker compose -f docker-compose.prod.yml up -d --build
+```
+
 ## Documentation
 
 - [docs/DEPLOYMENT_FROM_ZERO.md](docs/DEPLOYMENT_FROM_ZERO.md) - full zero-cost deployment manual (Oracle Always Free, DuckDNS, Caddy, Gemini)
