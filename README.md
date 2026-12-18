@@ -187,10 +187,14 @@ images or recreating containers never erases user data. Full instructions,
 environment reference, HTTPS, backups and rollback live in
 [docs/deployment.md](docs/deployment.md).
 
-For the zero-cost public deployment (Oracle Cloud Always Free ARM VM,
-DuckDNS, Caddy/HTTPS, Gemini free tier) follow the complete manual
-[docs/DEPLOYMENT_FROM_ZERO.md](docs/DEPLOYMENT_FROM_ZERO.md). The production
-stack with the HTTPS reverse proxy is:
+For a zero-cost public deployment follow one of the complete manuals:
+
+- [docs/DEPLOY_RENDER.md](docs/DEPLOY_RENDER.md) - Render free tier (no card, no
+  PC needed; demo tier with ephemeral storage).
+- [docs/DEPLOYMENT_FROM_ZERO.md](docs/DEPLOYMENT_FROM_ZERO.md) - this PC +
+  Cloudflare quick tunnel (no card) with an Oracle VM appendix.
+
+The production stack with the HTTPS reverse proxy is:
 
 ```powershell
 Copy-Item .env.production.example .env   # edit domain + e-mail in deploy/Caddyfile

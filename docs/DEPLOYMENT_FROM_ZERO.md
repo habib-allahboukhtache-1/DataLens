@@ -16,6 +16,10 @@ screen, what to click, what to type and how to verify it.
 
 Problems at any stage: see [TROUBLESHOOTING.md](TROUBLESHOOTING.md).
 
+> **Alternative that needs no PC:** if you already use Render, see
+> [DEPLOY_RENDER.md](DEPLOY_RENDER.md) for a public demo on Render's free tier
+> (no card, but the data resets when the service sleeps or redeploys).
+
 ---
 
 ## Architecture (primary path)
