@@ -12,6 +12,8 @@ WORKDIR /app
 COPY pyproject.toml ./
 COPY app ./app
 RUN pip install --upgrade pip && pip install .
+# Operational scripts (backup/restore) are available inside the container.
+COPY scripts ./scripts
 
 # Non-root runtime user.
 RUN useradd --create-home --uid 10001 appuser \

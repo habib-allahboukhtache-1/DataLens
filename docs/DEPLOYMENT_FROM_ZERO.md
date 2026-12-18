@@ -615,26 +615,26 @@ scp -i $env:USERPROFILE\.ssh\dataworkbench ubuntu@<PUBLIC_IP>:/opt/dataworkbench
 
 ## 10.3 Restore
 
-Only when the app is stopped and you want to roll back:
+Only when the app is stopped and you want to roll back. Never restore into a
+running database.
 
 ```bash
 cd /opt/dataworkbench/DataLens
 docker compose -f docker-compose.prod.yml down          # keeps the volume
-mkdir -p /tmp/restore
-docker run --rm -v dataworkbench_dataworkbench-data:/data -v /tmp/restore:/restore alpine:3 true   # volume name may differ; see below
-# The volume name is prefixed with the compose project name:
+
+# Find the real volume name (compose prefixes it with the project name):
 docker volume ls | grep dataworkbench
+# expected: dataworkbench_dataworkbench-data
+
+# Restore inside a throwaway container using the same backend image:
+docker run --rm \
+  -v dataworkbench_dataworkbench-data:/data \
+  -v "$PWD/backups":/backups \
+  --entrypoint python \
+  dataworkbench-backend:prod scripts/restore.py /backups/your-backup.zip --target /data --force
+
+docker compose -f docker-compose.prod.yml up -d
 ```
-
-Simplest reliable restore into the running stack:
-
-```bash
-docker compose -f docker-compose.prod.yml up -d backend
-docker compose -f docker-compose.prod.yml exec backend python scripts/restore.py /tmp/your-backup.zip --target /data --force
-docker compose -f docker-compose.prod.yml restart backend
-```
-
-(Copy the archive into the container first: `docker compose -f docker-compose.prod.yml cp ./backups/your-backup.zip backend:/tmp/`.)
 
 **Verify:** sign in, datasets/experiments/conversations are back.
 
