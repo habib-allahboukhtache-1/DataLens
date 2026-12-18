@@ -18,9 +18,11 @@ from app.engines.cleaning import PolarsCleaningEngine
 from app.engines.ml import MLExperimentEngine
 from app.engines.polars_engine import PolarsPreviewEngine
 from app.engines.profiling import PolarsDatasetProfiler
+from app.repositories.compute_repository import ComputeRepository
 from app.repositories.dataset_repository import DatasetRepository
 from app.repositories.ml_repository import MLRepository
 from app.services.cleaning_service import CleaningService
+from app.services.compute_service import ComputeService
 from app.services.dataset_service import DatasetService
 from app.services.ml_artifacts import MLArtifactStore
 from app.services.ml_service import MLService
@@ -36,6 +38,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     repository.init()
     storage = DatasetStorage(settings.datasets_dir)
     preview_engine = PolarsPreviewEngine()
+    compute_repository = ComputeRepository(settings.database_path)
+    compute_repository.init()
+    compute_service = ComputeService(settings=settings, repository=compute_repository)
     dataset_service = DatasetService(
         settings=settings,
         repository=repository,
@@ -47,6 +52,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         repository=repository,
         storage=storage,
         profiler=PolarsDatasetProfiler(),
+        compute_service=compute_service,
     )
     cleaning_service = CleaningService(
         settings=settings,
@@ -82,6 +88,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.profiling_service = profiling_service
     app.state.cleaning_service = cleaning_service
     app.state.ml_service = ml_service
+    app.state.compute_service = compute_service
 
     app.add_middleware(
         CORSMiddleware,

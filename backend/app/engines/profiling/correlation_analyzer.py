@@ -5,12 +5,19 @@ values are present), which is why each cell can have a different sample size.
 They are descriptive only - correlation does not imply causation.
 """
 
+import logging
+
 import numpy as np
 import polars as pl
 
+from app.engines.compute.capabilities import detect_capabilities
+from app.engines.compute.device import ComputeUnavailableError, resolve_backend
 from app.engines.compute.ops import pearson_correlation_matrix
+from app.engines.compute.schemas import WORKLOAD_CORRELATION
 from app.engines.profiling.column_profiler import finite_or_none
 from app.engines.profiling.schemas import CorrelationResponse
+
+logger = logging.getLogger("dataworkbench.profiling")
 
 MAX_CORRELATION_COLUMNS = 50
 MIN_PAIR_OBSERVATIONS = 3
@@ -62,11 +69,29 @@ def _numeric_matrix(
     return values, valid
 
 
+def _resolve_pearson_backend(compute: str, rows: int, min_gpu_rows: int) -> str:
+    """Pick the backend for the Pearson kernel; GPU only when it truly helps."""
+    if compute == "cpu":
+        return "cpu"
+    try:
+        resolution = resolve_backend(
+            compute,
+            detect_capabilities(),
+            workload=WORKLOAD_CORRELATION,
+            rows=rows,
+            min_gpu_rows=min_gpu_rows,
+        )
+    except ComputeUnavailableError:
+        return "cpu"
+    return resolution.effective
+
+
 def correlate(
     df: pl.DataFrame,
     dataset_id: str,
     min_observations: int = MIN_PAIR_OBSERVATIONS,
     compute: str = "cpu",
+    min_gpu_rows: int = 20_000,
 ) -> CorrelationResponse:
     available = numeric_columns(df)
     columns = available[:MAX_CORRELATION_COLUMNS]
@@ -78,9 +103,14 @@ def correlate(
 
     if size > 0:
         values, valid = _numeric_matrix(df, columns)
-        outcome = pearson_correlation_matrix(
-            values, valid, backend="gpu" if compute == "gpu" else "cpu"
-        )
+        backend = _resolve_pearson_backend(compute, df.height, min_gpu_rows)
+        try:
+            outcome = pearson_correlation_matrix(values, valid, backend=backend)  # type: ignore[arg-type]
+        except ComputeUnavailableError:
+            logger.warning(
+                "GPU correlation failed for %s; retrying on CPU.", dataset_id
+            )
+            outcome = pearson_correlation_matrix(values, valid, backend="cpu")
         pearson = outcome.matrix
         compute_backend = outcome.backend
 

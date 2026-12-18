@@ -33,7 +33,12 @@ class PolarsDatasetProfiler:
     """Profiling engine contract: compute(dataset_id, path, file_size_bytes)."""
 
     def compute(
-        self, dataset_id: str, path: Path, file_size_bytes: int
+        self,
+        dataset_id: str,
+        path: Path,
+        file_size_bytes: int,
+        compute: str = "cpu",
+        min_gpu_rows: int = 20_000,
     ) -> ComputedProfile:
         df = scan_dataset_csv(path).collect()
         columns = [profile_column(df[name], name) for name in df.columns]
@@ -60,7 +65,9 @@ class PolarsDatasetProfiler:
         )
 
         quality = analyze_quality(df, dataset_id, columns, duplicate_rows)
-        correlations = correlate(df, dataset_id)
+        correlations = correlate(
+            df, dataset_id, compute=compute, min_gpu_rows=min_gpu_rows
+        )
 
         return ComputedProfile(
             profile=ProfileResponse(

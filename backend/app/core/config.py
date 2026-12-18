@@ -50,6 +50,13 @@ class Settings(BaseSettings):
     cleaning_preview_max_limit: int = 100
     cleaning_max_operations: int = 200
 
+    # Compute acceleration. CPU is always available; GPU backends are optional.
+    # compute_backend: "auto" (use GPU only when supported), "cpu" or "gpu".
+    compute_backend: str = "auto"
+    compute_fallback_to_cpu: bool = True
+    # Automatic mode stays on CPU below this row count (transfer overhead).
+    gpu_min_rows: int = 20_000
+
     # ML Laboratory limits (CPU only).
     ml_artifacts_dir: Path = BACKEND_DIR / "storage" / "ml_artifacts"
     ml_max_feature_columns: int = 200

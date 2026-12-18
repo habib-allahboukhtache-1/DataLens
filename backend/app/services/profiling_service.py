@@ -24,6 +24,7 @@ from app.engines.profiling.schemas import (
     QualityReport,
 )
 from app.repositories.dataset_repository import DatasetRepository
+from app.services.compute_service import ComputeService
 from app.services.storage import DatasetStorage
 
 logger = logging.getLogger("dataworkbench.profiling")
@@ -36,11 +37,13 @@ class ProfilingService:
         repository: DatasetRepository,
         storage: DatasetStorage,
         profiler: PolarsDatasetProfiler,
+        compute_service: ComputeService | None = None,
     ) -> None:
         self._settings = settings
         self._repo = repository
         self._storage = storage
         self._profiler = profiler
+        self._compute_service = compute_service
         # Per-instance bounded caches (see module docstring).
         self._compute_cached = lru_cache(maxsize=settings.profile_cache_size)(self._compute)
         self._distribution_cached = lru_cache(maxsize=settings.distribution_cache_size)(
@@ -63,8 +66,15 @@ class ProfilingService:
         logger.info(
             "Profiling dataset id=%s path=%s bytes=%s", dataset_id, path_str, file_size_bytes
         )
+        requested = self._compute_service.requested_backend() if self._compute_service else "cpu"
         try:
-            return self._profiler.compute(dataset_id, Path(path_str), file_size_bytes)
+            return self._profiler.compute(
+                dataset_id,
+                Path(path_str),
+                file_size_bytes,
+                compute=requested,
+                min_gpu_rows=self._settings.gpu_min_rows,
+            )
         except Exception as exc:
             logger.exception("Profiling failed for %s", dataset_id)
             raise ApiError(

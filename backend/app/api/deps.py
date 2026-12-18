@@ -4,6 +4,7 @@ from fastapi import Request
 
 from app.core.config import Settings
 from app.services.cleaning_service import CleaningService
+from app.services.compute_service import ComputeService
 from app.services.dataset_service import DatasetService
 from app.services.ml_service import MLService
 from app.services.profiling_service import ProfilingService
@@ -27,3 +28,7 @@ def get_cleaning_service(request: Request) -> CleaningService:
 
 def get_ml_service(request: Request) -> MLService:
     return request.app.state.ml_service
+
+
+def get_compute_service(request: Request) -> ComputeService:
+    return request.app.state.compute_service
