@@ -118,6 +118,21 @@ App: <http://localhost:3000>
 5. Experiments persist in SQLite and artifacts on disk, so they reopen after a
    refresh or restart. The source dataset and its file are never modified.
 
+### Verify compute acceleration
+
+1. **Settings** (`/settings`) shows the detected CPU, system memory, NVIDIA GPU
+   (when present), installed acceleration backends and the active backend.
+   Choose Automatic / CPU / GPU (GPU is disabled when unavailable), toggle CPU
+   fallback and save. The preference is stored in SQLite and survives restarts.
+2. In the ML wizard's Models step, pick a compute backend per experiment. The
+   Review step shows the resolved backend; selection with no GPU-capable
+   algorithm falls back to CPU and says so. Each trained model displays the
+   backend that **actually** executed it (CPU or GPU).
+3. **Benchmarks** (`/benchmarks`) lists the suites, runs them (warm-up,
+   synchronized GPU timing, repeated trials) and shows median/IQR per backend
+   with real speedups. History persists and reopens. Small workloads may show
+   the GPU as slower - that is reported as measured.
+
 ## Configuration
 
 Copy the `.env.example` files (never commit a real `.env`):
@@ -128,7 +143,9 @@ Copy the `.env.example` files (never commit a real `.env`):
   limits (`ML_MAX_MODELS_PER_EXPERIMENT` = 6, `ML_MAX_ROWS` = 100000,
   `ML_MAX_FEATURE_COLUMNS` = 200, `ML_MAX_MISSING_TARGET_FRACTION` = 0.25,
   `ML_MAX_TRAINING_SECONDS` = 120, `ML_PREDICTIONS_DEFAULT_PAGE_SIZE` = 25,
-  `ML_PREDICTIONS_MAX_PAGE_SIZE` = 200, `ML_PREDICT_MAX_BATCH_SIZE` = 200).
+  `ML_PREDICTIONS_MAX_PAGE_SIZE` = 200, `ML_PREDICT_MAX_BATCH_SIZE` = 200) and
+  compute defaults (`COMPUTE_BACKEND` = auto, `COMPUTE_FALLBACK_TO_CPU` = true,
+  `GPU_MIN_ROWS` = 20000). Runtime compute changes are made on the Settings page.
 - `frontend/.env.local` — `NEXT_PUBLIC_API_BASE_URL`.
 
 Uploaded and generated files live in `backend/storage/datasets/`, trained ML
