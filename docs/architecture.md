@@ -203,6 +203,55 @@ atomic (temp file + `os.replace`), and only the owning experiment/model can
 overwrite its own files. Missing, corrupted or identity-mismatched artifacts
 raise `artifact_unavailable` (409) with a retrain hint instead of a crash.
 
+## Compute layer (`app/engines/compute/`)
+
+Optional GPU acceleration with CPU always as the baseline. Nothing here is
+required for the application to run.
+
+- `hardware.py` — defensive detection: CPU name/cores/RAM (Windows registry +
+  `GetLogicalProcessorInformationEx`), NVIDIA GPU via `nvidia-smi` with a
+  timeout (name, VRAM, driver, CUDA driver version). Missing tools/drivers
+  yield `available=False` with an explanation, never an exception.
+- `capabilities.py` — guarded optional-import probes for CuPy (device count +
+  NVRTC) and XGBoost (CUDA build via `build_info()`), cached per process.
+  Produces `ComputeCapabilities` with per-backend availability, versions, and
+  the workloads each can serve (`correlation`, `ml_gradient_boosting`).
+- `device.py` — `resolve_backend(requested, capabilities, workload, rows,
+  min_gpu_rows, fallback_to_cpu)` returns a `BackendResolution` describing the
+  backend that will **actually** run: `auto` only picks GPU for supported
+  workloads above the size threshold; explicit GPU either resolves or raises
+  `ComputeUnavailableError` when fallback is disabled; a fallback is always
+  flagged with a reason. It never reports GPU for CPU execution.
+- `ops.py` — GPU-accelerated numeric operations with exact CPU semantics. The
+  Pearson correlation kernel computes pairwise-complete sufficient statistics
+  chunk-by-chunk (bounded memory), with NumPy (CPU) and CuPy (GPU)
+  implementations; GPU timing separates host↔device transfer from kernel
+  execution and synchronizes before stopping the clock.
+- `benchmarks.py` — reproducible suites (`correlation`,
+  `gradient_boosting`): deterministic synthetic data, warm-up runs, repeated
+  trials, median + IQR, transfer/compute separation, CPU results always and
+  GPU results only when a backend exists. Speedups are only computed when both
+  backends ran. Measured results live in [benchmarks.md](benchmarks.md).
+
+RAPIDS cuDF/cuML are not usable here (no Windows wheels), so dataframe and
+scikit-learn work stays on CPU; CuPy and CUDA-enabled XGBoost are the verified
+GPU runtimes. See [performance-audit.md](performance-audit.md) for the audit
+and [gpu-setup.md](gpu-setup.md) for installation.
+
+### Compute settings and ML integration
+
+- The preference (`auto` | `cpu` | `gpu`) plus the CPU-fallback flag are stored
+  in SQLite (`compute_settings`, singleton row) and override environment
+  defaults at runtime; `GET/PUT /api/v1/compute/settings` reads and updates it.
+- ML experiments store the requested backend (`ml_experiments.compute_backend`)
+  and every model stores the backend that actually fitted it
+  (`ml_models.compute_backend`). XGBoost is the GPU-capable algorithm family;
+  a GPU fit failure is retried on CPU when fallback is enabled and recorded
+  honestly as `cpu`. Saved pipelines are pinned back to CPU so artifacts stay
+  portable to machines without a GPU.
+- Benchmark runs persist in `compute_benchmarks` (config, hardware snapshot,
+  full result JSON, duration).
+
 ## Pipeline storage
 
 SQLite tables (created/migrated on startup in `DatasetRepository.init`):
