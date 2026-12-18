@@ -145,7 +145,9 @@ Copy the `.env.example` files (never commit a real `.env`):
   `ML_MAX_TRAINING_SECONDS` = 120, `ML_PREDICTIONS_DEFAULT_PAGE_SIZE` = 25,
   `ML_PREDICTIONS_MAX_PAGE_SIZE` = 200, `ML_PREDICT_MAX_BATCH_SIZE` = 200) and
   compute defaults (`COMPUTE_BACKEND` = auto, `COMPUTE_FALLBACK_TO_CPU` = true,
-  `GPU_MIN_ROWS` = 20000). Runtime compute changes are made on the Settings page.
+  `GPU_MIN_ROWS` = 20000) and the internal Parquet read cache
+  (`DATASET_CACHE_ENABLED` = true, `DATASET_CACHE_DIR` = storage/cache).
+  Runtime compute changes are made on the Settings page.
 - `frontend/.env.local` — `NEXT_PUBLIC_API_BASE_URL`.
 
 Uploaded and generated files live in `backend/storage/datasets/`, trained ML
