@@ -144,7 +144,7 @@ every deploy (ephemeral disk), which is expected for the demo.
 Render dashboard → each service → **Settings** → **Suspend** (keeps config) or
 **Delete Service**. There is nothing billable to clean up on the free plan.
 
-## 12. Making the demo persistent with free Postgres (optional)
+## 11. Making the demo persistent with free Postgres (optional)
 
 The web service's disk is ephemeral, but a managed Postgres is not:
 
@@ -168,7 +168,7 @@ Check the free Postgres plan's current storage and expiry limits in the
 dashboard; for durable portfolio data, Supabase is a good choice. Backups:
 provider snapshots or `pg_dump`.
 
-## 11. Troubleshooting
+## 12. Troubleshooting
 
 | Symptom | Cause | Fix |
 |---|---|---|
