@@ -363,6 +363,10 @@ SQLite tables (created/migrated on startup in `DatasetRepository.init`):
   `src/lib/hooks/use-compute.ts` — compute types, TanStack Query hooks
   (capabilities, settings, benchmark suites/history/run), backend labels and
   the benchmark median chart builder.
+- `src/lib/api/assistant.ts` / `src/lib/hooks/use-assistant.ts` /
+  `src/lib/assistant.ts` — assistant REST calls plus an SSE reader that
+  dispatches typed stream events, conversation queries/mutations and UI
+  helpers (relative time, provider labels, cleaning hand-off).
 - `src/components/ui/` — shadcn-style primitives (Button, Card, Badge, Input, Skeleton).
 - `src/components/layout/` — AppShell, Sidebar (Overview, Datasets, Analysis,
   Cleaning, ML Lab; Settings marked Soon), Topbar breadcrumbs (including ML
@@ -414,13 +418,24 @@ SQLite tables (created/migrated on startup in `DatasetRepository.init`):
   selector with disabled GPU when unavailable, CPU fallback toggle, acceleration
   backends), `benchmarks-dashboard.tsx` (suites, run controls, history) and
   `benchmark-detail.tsx` (real medians/IQR/speedups, chart and trial table).
+- `src/components/assistant/` — `assistant-workspace.tsx` (dataset context bar,
+  layout), `conversation-sidebar.tsx` (list, new, rename, inline delete
+  confirmation), `chat-panel.tsx` (streaming chat, stop, suggestions, provider
+  indicator), `markdown.tsx` (safe React-node renderer: headings, lists,
+  tables, code, links - never raw HTML), `tool-activity.tsx` (real tool states:
+  running/ok/error), `cleaning-recommendation-card.tsx` (issue/evidence/
+  operations/impact/risks with accept → Cleaning Studio preload, reject) and
+  `provider-settings.tsx` (provider/model/base URL/write-only key/test/save).
 - `src/app/` — routes: `/` (Overview), `/datasets`, `/datasets/new`,
-  `/datasets/[id]` (Clean dataset, Train ML model, Download CSV, provenance
-  banner), `/datasets/[id]/cleaning` (Cleaning Studio workspace), `/analysis`,
-  `/datasets/[id]/analysis`, `/cleaning` (dataset picker), `/ml` (ML
-  Laboratory landing), `/ml/new` (experiment wizard, optional `?dataset=`),
-  `/ml/experiments/[id]` (execution + results dashboard), `/settings` (compute
-  configuration), `/benchmarks` (benchmark dashboard).
+  `/datasets/[id]` (Clean dataset, Train ML model, Ask assistant, Download
+  CSV, provenance banner), `/datasets/[id]/cleaning` (Cleaning Studio
+  workspace; can preload assistant-suggested operations for review),
+  `/analysis`, `/datasets/[id]/analysis`, `/cleaning` (dataset picker), `/ml`
+  (ML Laboratory landing), `/ml/new` (experiment wizard, optional
+  `?dataset=`), `/ml/experiments/[id]` (execution + results dashboard),
+  `/assistant` (AI Assistant workspace, optional `?dataset=`), `/settings`
+  (compute + assistant provider configuration), `/benchmarks` (benchmark
+  dashboard).
 
 Design tokens ("Scientific Workspace · Premium Light") live in
 `src/app/globals.css` as Tailwind v4 `@theme` variables. Every sidebar module
@@ -464,6 +479,18 @@ is now implemented — there are no placeholder pages or fake functionality.
 | `GET /api/v1/compute/benchmarks?limit` | Persisted benchmark runs |
 | `POST /api/v1/compute/benchmarks/run` | Execute a suite → 201 (`400` unknown suite) |
 | `GET /api/v1/compute/benchmarks/{benchmark_id}` | One run with full results (`404` unknown) |
+| `GET /api/v1/assistant/providers` | Supported LLM providers |
+| `GET /api/v1/assistant/settings` | Non-secret provider config + key status |
+| `PUT /api/v1/assistant/settings` | Update config; write-only API key (`422` invalid provider) |
+| `POST /api/v1/assistant/providers/test` | Connection test (reports failures, never keys) |
+| `GET /api/v1/assistant/tools` | Tool catalog |
+| `POST /api/v1/assistant/conversations` | Create conversation → 201 (`404` unknown dataset) |
+| `GET /api/v1/assistant/conversations?dataset_id&limit&offset` | List conversations |
+| `GET /api/v1/assistant/conversations/{id}?message_limit&message_offset` | Detail + paginated history |
+| `PATCH /api/v1/assistant/conversations/{id}` | Rename / set or clear dataset context |
+| `DELETE /api/v1/assistant/conversations/{id}` | Delete conversation + messages → 204 |
+| `POST /api/v1/assistant/conversations/{id}/messages` | Full reply (`502/504` provider failure, `400` unconfigured) |
+| `POST /api/v1/assistant/conversations/{id}/messages/stream` | SSE stream (meta/token/reset/tool_start/tool_result/done/error) |
 
 Errors: `{"detail": "...", "code": "..."}` with proper HTTP statuses
 (400 / 404 / 409 / 413 / 415 / 422 / 500). FastAPI request-schema validation
