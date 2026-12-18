@@ -1,0 +1,63 @@
+# Render Blueprint for a zero-cost, card-free public demo.
+#
+#   Render Dashboard → New → Blueprint → connect this repository → Apply
+#
+# Free web services sleep after inactivity (cold start ~30-60 s) and have an
+# EPHEMERAL disk: the SQLite database (datasets, experiments, conversations AND
+# the owner account) resets on every restart/redeploy. Treat this as a demo,
+# not durable storage. See docs/DEPLOY_RENDER.md for the full walkthrough.
+#
+# Values marked "sync: false" are asked for in the dashboard and must be filled
+# in by you after the services are created.
+services:
+  - type: web
+    name: dataworkbench-backend
+    runtime: docker
+    plan: free
+    region: frankfurt
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/v1/health
+    envVars:
+      - key: AUTH_REQUIRED
+        value: "true"
+      - key: AUTH_COOKIE_SECURE
+        value: "true"
+      # Set to the frontend URL, e.g. https://dataworkbench-frontend.onrender.com
+      - key: CORS_ORIGINS
+        sync: false
+      # The public backend host name; "*" is simplest for a demo.
+      - key: TRUSTED_HOSTS
+        value: "*"
+      - key: COMPUTE_BACKEND
+        value: auto
+      - key: COMPUTE_FALLBACK_TO_CPU
+        value: "true"
+      - key: ASSISTANT_ALLOW_PRIVATE_PROVIDER_URLS
+        value: "false"
+      - key: ASSISTANT_TIMEOUT_SECONDS
+        value: "60"
+      # Optional: the Gemini key can also be entered later in the app Settings.
+      - key: ASSISTANT_API_KEY
+        sync: false
+
+  - type: web
+    name: dataworkbench-frontend
+    runtime: node
+    plan: free
+    region: frankfurt
+    rootDir: frontend
+    buildCommand: npm ci && npm run build
+    startCommand: npm run start -- -p $PORT
+    healthCheckPath: /
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      # Baked into the Next.js build: the backend's public URL,
+      # e.g. https://dataworkbench-backend.onrender.com
+      - key: BACKEND_INTERNAL_URL
+        sync: false
+      # Empty: the browser talks to the frontend origin only (same-origin cookies).
+      - key: NEXT_PUBLIC_API_BASE_URL
+        value: ""

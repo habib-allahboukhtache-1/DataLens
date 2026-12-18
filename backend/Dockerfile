@@ -37,4 +37,6 @@ HEALTHCHECK --interval=30s --timeout=5s --start-period=25s --retries=3 \
 
 # Single worker on purpose: SQLite + in-process caches/rate limiter assume one
 # backend instance. Proxy headers let the app see https behind a TLS proxy.
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "1", "--proxy-headers", "--forwarded-allow-ips", "*"]
+# $PORT is honoured for platforms that assign one (Render, Railway, …);
+# it defaults to 8000 for Docker Compose and local runs.
+CMD ["sh", "-c", "uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000} --workers 1 --proxy-headers --forwarded-allow-ips '*'"]
