@@ -14,6 +14,9 @@ requires enabling billing.
 > tells you what to do if a label differs. Oracle's Always Free facts below were
 > checked against
 > <https://docs.oracle.com/en-us/iaas/Content/FreeTier/freetier_topic-Always_Free_Resources.htm>.
+>
+> Problems at any stage? See [TROUBLESHOOTING.md](TROUBLESHOOTING.md) (symptoms →
+> cause → diagnostic command → fix).
 
 ---
 
@@ -108,6 +111,22 @@ git log --oneline -3
 
 **Expected result:** the last line shows the commit you plan to deploy.
 **Verify:** `git status` prints `nothing to commit, working tree clean`.
+
+> **Important - push first:** the deployment files in this guide
+> (`docker-compose.prod.yml`, `deploy/Caddyfile`, `deploy/*.sh`) were added locally
+> and are only on GitHub after you push them. From the development checkout:
+> `git push origin main` (or push the branch/commit you want to deploy), then
+> continue. Never force-push and never push a `.env` file.
+
+8. **Optional - verify the ARM64 images on your PC first** (needs Docker Desktop):
+
+```powershell
+powershell -File scripts/verify-arm64.ps1
+```
+
+This cross-builds both images for `linux/arm64` with QEMU. If this succeeds, the
+VM's native ARM build will almost certainly succeed (it is faster without
+emulation).
 
 ---
 
