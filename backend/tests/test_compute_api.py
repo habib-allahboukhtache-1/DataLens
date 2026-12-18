@@ -1,7 +1,6 @@
 """Compute HTTP API: capabilities, settings persistence and benchmarks."""
 
-from pathlib import Path
-
+from app.models.compute import ComputeSettingsRecord
 from app.repositories.compute_repository import ComputeRepository
 
 
@@ -59,8 +58,6 @@ def test_compute_settings_repository_persists_across_instances(tmp_path):
     first = ComputeRepository(db)
     first.init()
     assert first.get_settings() is None
-    from app.models.compute import ComputeSettingsRecord
-
     first.save_settings(ComputeSettingsRecord(compute_backend="gpu", fallback_to_cpu=True))
     second = ComputeRepository(db)
     second.init()
