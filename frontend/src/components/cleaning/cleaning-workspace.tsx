@@ -223,6 +223,60 @@ export function CleaningWorkspace({ dataset }: { dataset: DatasetDetail }) {
     setOperations([]);
   }, []);
 
+  // -------------------------------------------------- assistant operation hand-off
+  // The AI Assistant can preload *suggested* operations through sessionStorage.
+  // Nothing is applied here: the user reviews, previews and applies explicitly.
+  const [assistantPrefillCount, setAssistantPrefillCount] = React.useState(0);
+  const prefillAppliedRef = React.useRef(false);
+  React.useEffect(() => {
+    if (prefillAppliedRef.current || specs.length === 0) return;
+    prefillAppliedRef.current = true;
+    let raw: string | null = null;
+    try {
+      raw = window.sessionStorage.getItem("dw.cleaning.prefill");
+    } catch {
+      return;
+    }
+    if (!raw) return;
+    try {
+      window.sessionStorage.removeItem("dw.cleaning.prefill");
+    } catch {
+      // ignore storage failures
+    }
+    let stored:
+      | {
+          datasetId?: string;
+          operations?: { type: string; columns?: string[]; config?: Record<string, unknown> }[];
+        }
+      | null = null;
+    try {
+      stored = JSON.parse(raw);
+    } catch {
+      return;
+    }
+    if (!stored || stored.datasetId !== datasetId || !Array.isArray(stored.operations)) return;
+    const preloaded: EditableOperation[] = [];
+    for (const operation of stored.operations.slice(0, MAX_OPERATIONS)) {
+      const spec = specMap[operation.type];
+      if (!spec) continue;
+      counterRef.current += 1;
+      const base = createEditableOperation(
+        `op-${counterRef.current}`,
+        spec,
+        projectSchema(sourceSchema, preloaded, preloaded.length),
+      );
+      preloaded.push({
+        ...base,
+        columns: [...(operation.columns ?? [])],
+        config: { ...base.config, ...(operation.config ?? {}) },
+      });
+    }
+    if (preloaded.length > 0) {
+      setOperations(preloaded);
+      setAssistantPrefillCount(preloaded.length);
+    }
+  }, [datasetId, specs.length, specMap, sourceSchema]);
+
   const columnsBefore = React.useCallback(
     (index: number, operationId: string): ColumnSnapshot[] => {
       if (freshValidation) {
@@ -323,6 +377,25 @@ export function CleaningWorkspace({ dataset }: { dataset: DatasetDetail }) {
         validationState={validationState}
         previewState={previewState}
       />
+
+      {assistantPrefillCount > 0 ? (
+        <div className="mb-4 flex flex-wrap items-center gap-3 rounded-lg border border-primary/20 bg-accent-soft px-4 py-3 text-sm">
+          <Sparkles className="size-4 shrink-0 text-primary" aria-hidden />
+          <p className="min-w-0 flex-1 text-foreground">
+            Loaded <strong>{assistantPrefillCount}</strong> operation(s) suggested by the AI
+            Assistant. Nothing has been changed yet - review each step, run a preview and apply
+            only if the result looks right.
+          </p>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={() => setAssistantPrefillCount(0)}
+          >
+            Dismiss
+          </Button>
+        </div>
+      ) : null}
 
       <div className="grid gap-5 lg:grid-cols-[272px_minmax(0,1fr)] lg:items-start">
         <OperationsPanel
