@@ -65,6 +65,22 @@ GPU memory is not reported for XGBoost: it allocates outside the CuPy memory
 pool, so a precise figure is not available from Python (reported as `null`
 rather than guessed).
 
+## Repeated dataset reads (Parquet cache)
+
+Measured on the audit CSV (200,000 rows × 15 columns, 23.2 MB) with
+`DatasetFrameCache`:
+
+| Read | Time |
+|---|---|
+| Cold (CSV parse + Parquet write) | 218.0 ms |
+| Warm (Parquet read) | 61.7 ms |
+| Warm (Parquet read, repeated) | 22.0 ms |
+
+Plain CSV parsing alone measured ~84 ms in the audit, so warm reads are
+roughly 1.4–3.8× faster than re-parsing, and the Parquet copy is 7.7 MB versus
+23.2 MB for the CSV. The cache is validated by a size+mtime fingerprint and
+falls back to CSV parsing on any error.
+
 ## Reproducibility caveats
 
 - Laptop GPU clocks and thermal state vary between runs; the IQR is reported
