@@ -1,6 +1,6 @@
-# DataWorkbench — deployment from zero (zero-cost, no payment card)
+# DataLens — deployment from zero (zero-cost, no payment card)
 
-This manual goes from a GitHub repository to a public HTTPS DataWorkbench
+This manual goes from a GitHub repository to a public HTTPS DataLens
 without using a payment card anywhere. It assumes you can program but have
 never deployed this application. Every stage lists the exact URL, the expected
 screen, what to click, what to type and how to verify it.
@@ -8,7 +8,7 @@ screen, what to click, what to type and how to verify it.
 > **No-card reality check (honest):** every major cloud that gives away an
 > always-on virtual machine (Oracle, Google Cloud, AWS, Azure…) requires a card
 > for identity verification. Without a card there is no always-on cloud VM, so
-> the primary path here runs DataWorkbench **on your own PC** and exposes it
+> the primary path here runs DataLens **on your own PC** and exposes it
 > publicly over HTTPS with a **free Cloudflare quick tunnel** (no account, no
 > card). The trade-off: your PC must stay on while the site is up, and the
 > public URL changes each time the tunnel restarts. The Oracle VM instructions
@@ -158,8 +158,8 @@ git push origin main
 ```powershell
 mkdir C:\Projects -Force
 cd C:\Projects
-git clone https://github.com/habib-allahboukhtache-1/DataLens.git DataWorkbench
-cd DataWorkbench
+git clone https://github.com/habib-allahboukhtache-1/DataLens.git DataLens
+cd DataLens
 git log --oneline -3
 ```
 
@@ -196,7 +196,7 @@ Expected: only `.env.example` files (and no database/artifacts).
 In PowerShell, from the repository folder:
 
 ```powershell
-cd C:\Projects\DataWorkbench
+cd C:\Projects\DataLens
 powershell -ExecutionPolicy Bypass -File deploy\start-public.ps1
 ```
 
@@ -209,7 +209,7 @@ then builds/starts the two containers.
 ```
 Public URL: https://something-random.trycloudflare.com
 ...
- DataWorkbench is starting.
+ DataLens is starting.
    Public:  https://something-random.trycloudflare.com
    Local:   http://localhost:3000
 ```
@@ -225,7 +225,7 @@ docker compose -f docker-compose.public.yml ps
 
 Both `backend` and `frontend` should be `Up (healthy)`.
 
-Open the public URL in your browser. You should see the DataWorkbench sign-in
+Open the public URL in your browser. You should see the DataLens sign-in
 page with **"Create the owner account"**.
 
 > If the URL does not resolve from your own network right after starting, wait
@@ -256,7 +256,7 @@ Everything except the assistant works without this. Do not enable billing.
 3. Click **Create API key**.
 4. If asked, select the automatically created project (or create one).
 5. Copy the key (`AIza…`). New keys can take up to a minute to activate.
-6. In DataWorkbench: **Settings** → **AI Assistant provider**.
+6. In DataLens: **Settings** → **AI Assistant provider**.
 7. Provider: **Google Gemini**.
 8. Model: type a model id available to your account (browse the model list in
    AI Studio, e.g. a `gemini-…-flash` model). Do not guess.
@@ -314,8 +314,8 @@ docker compose -f docker-compose.public.yml restart
   `powershell -File deploy\start-public.ps1 -NoBuild`.
 - Optional autostart: Task Scheduler → **Create Task** → Trigger *At log on* →
   Action *Start a program* → `powershell.exe`,
-  arguments `-ExecutionPolicy Bypass -File C:\Projects\DataWorkbench\deploy\start-public.ps1 -NoBuild`,
-  start in `C:\Projects\DataWorkbench`, run whether user is logged on or not → OK.
+  arguments `-ExecutionPolicy Bypass -File C:\Projects\DataLens\deploy\start-public.ps1 -NoBuild`,
+  start in `C:\Projects\DataLens`, run whether user is logged on or not → OK.
 - Stop everything: `powershell -File deploy\stop-public.ps1`.
 
 ---
@@ -334,8 +334,8 @@ stopped, destructive):
 
 ```powershell
 powershell -File deploy\stop-public.ps1
-docker volume ls   # find dataworkbench-public_dataworkbench-data
-docker run --rm -v dataworkbench-public_dataworkbench-data:/data -v "${PWD}\backups:/backups" --entrypoint python dataworkbench-backend:prod scripts/restore.py /backups/your-backup.zip --target /data --force
+docker volume ls   # find datalens-public_datalens-data
+docker run --rm -v datalens-public_datalens-data:/data -v "${PWD}\backups:/backups" --entrypoint python datalens-backend:prod scripts/restore.py /backups/your-backup.zip --target /data --force
 powershell -File deploy\start-public.ps1 -NoBuild
 ```
 
@@ -344,7 +344,7 @@ powershell -File deploy\start-public.ps1 -NoBuild
 # STAGE 9 — Updating
 
 ```powershell
-cd C:\Projects\DataWorkbench
+cd C:\Projects\DataLens
 powershell -File deploy\stop-public.ps1
 docker compose -f docker-compose.public.yml exec backend python scripts/backup.py --output /tmp/pre-update
 docker compose -f docker-compose.public.yml cp backend:/tmp/pre-update/. .\backups\
@@ -370,7 +370,7 @@ restore the backup only if data was damaged.
 4. README:
    `Live demo: https://your-current-tunnel-url` (note it changes) and
    `Source: https://github.com/habib-allahboukhtache-1/DataLens`.
-5. Short description: "DataWorkbench - a self-hosted data science workspace:
+5. Short description: "DataLens - a self-hosted data science workspace:
    upload CSVs, profile and clean them, train ML models and chat with a
    dataset-aware AI assistant."
 6. Stack: Next.js 15 · TypeScript · Tailwind · TanStack Query · ECharts ·
@@ -432,7 +432,7 @@ VM.
 - [ ] GitHub account created
 - [ ] Google account created
 - [ ] Repository pushed to GitHub (if you have local commits)
-- [ ] Repository cloned (`C:\Projects\DataWorkbench`)
+- [ ] Repository cloned (`C:\Projects\DataLens`)
 
 ## Deployment
 - [ ] Docker Desktop running

@@ -43,7 +43,7 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
     return (
       <div className="flex min-h-screen items-center justify-center px-4">
         <ErrorState
-          title="Cannot reach the DataWorkbench API"
+          title="Cannot reach the DataLens API"
           message={
             statusQuery.error instanceof Error ? statusQuery.error.message : undefined
           }

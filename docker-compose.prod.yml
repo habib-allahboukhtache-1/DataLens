@@ -5,13 +5,13 @@
 #
 # Only Caddy publishes ports (80/443). The frontend proxies /api to the backend
 # over the internal network, so neither the backend nor the database is exposed.
-name: dataworkbench
+name: datalens
 
 services:
   backend:
     build:
       context: ./backend
-    image: dataworkbench-backend:prod
+    image: datalens-backend:prod
     environment:
       DEBUG: "false"
       # Same-origin proxy deployment: the browser only talks to Caddy.
@@ -28,7 +28,7 @@ services:
       # Optional: supply the LLM key through the environment instead of the UI.
       ASSISTANT_API_KEY: ${ASSISTANT_API_KEY:-}
     volumes:
-      - dataworkbench-data:/data
+      - datalens-data:/data
     restart: unless-stopped
     healthcheck:
       test:
@@ -49,7 +49,7 @@ services:
       args:
         BACKEND_INTERNAL_URL: http://backend:8000
         NEXT_PUBLIC_API_BASE_URL: ""
-    image: dataworkbench-frontend:prod
+    image: datalens-frontend:prod
     environment:
       NODE_ENV: production
     depends_on:
@@ -79,6 +79,6 @@ services:
     restart: unless-stopped
 
 volumes:
-  dataworkbench-data:
+  datalens-data:
   caddy-data:
   caddy-config:

@@ -42,7 +42,7 @@ function useBreadcrumbs(pathname: string): { label: string; href?: string }[] {
       { label: "Datasets", href: "/datasets" },
       { label: "Dataset detail" },
     ];
-  return [{ label: "DataWorkbench" }];
+  return [{ label: "DataLens" }];
 }
 
 function ApiStatus() {

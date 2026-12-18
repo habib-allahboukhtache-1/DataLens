@@ -112,7 +112,7 @@ Limits and configuration: `cleaning_preview_default_limit=20`,
 50 MiB. Operations execute on CPU with Polars; validation uses masks/aggregates
 per operation. Preview scales with dataset size × pipeline length and always
 keeps row transport to the browser bounded by the preview limit. Logging
-(`dataworkbench.cleaning`) records validation/preview/apply summaries and
+(`datalens.cleaning`) records validation/preview/apply summaries and
 failures without logging row data.
 
 ## ML engine (`app/engines/ml/`)

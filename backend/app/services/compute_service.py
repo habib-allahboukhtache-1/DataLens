@@ -24,7 +24,7 @@ from app.engines.compute.schemas import (
 from app.models.compute import BenchmarkRecord, ComputeSettingsRecord
 from app.repositories.compute_repository import ComputeRepository
 
-logger = logging.getLogger("dataworkbench.compute")
+logger = logging.getLogger("datalens.compute")
 
 
 class ComputeService:

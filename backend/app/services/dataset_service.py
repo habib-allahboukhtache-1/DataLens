@@ -11,7 +11,7 @@ from app.models.dataset import ColumnInfo, DatasetRecord
 from app.repositories.dataset_repository import DatasetRepository
 from app.services.storage import DatasetStorage, sanitize_display_filename
 
-logger = logging.getLogger("dataworkbench.datasets")
+logger = logging.getLogger("datalens.datasets")
 
 _CHUNK_SIZE = 1024 * 1024  # 1 MiB
 

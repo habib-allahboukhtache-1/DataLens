@@ -148,7 +148,7 @@ def register_dataset_tools(registry: ToolRegistry) -> None:
         ToolSpec(
             name="list_datasets",
             label="Listing datasets",
-            description="List the datasets stored in DataWorkbench (bounded to 50).",
+            description="List the datasets stored in DataLens (bounded to 50).",
             args_model=_NoArgs,
             handler=list_datasets,
         )

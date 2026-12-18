@@ -21,7 +21,7 @@ from app.engines.compute.schemas import (
     GpuInfo,
 )
 
-logger = logging.getLogger("dataworkbench.compute")
+logger = logging.getLogger("datalens.compute")
 
 _lock = threading.Lock()
 _cached: ComputeCapabilities | None = None

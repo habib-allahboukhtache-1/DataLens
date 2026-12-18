@@ -53,7 +53,7 @@ export default function OverviewPage() {
   return (
     <>
       <PageHeader
-        title="Welcome to DataWorkbench"
+        title="Welcome to DataLens"
         description="Your workspace at a glance. Upload a CSV dataset to start exploring, profiling and analysis."
         actions={
           <Button asChild>
@@ -88,7 +88,7 @@ export default function OverviewPage() {
         <EmptyState
           icon={FileSpreadsheet}
           title="No datasets yet"
-          description="Upload your first CSV file to see it listed here and available for exploration. DataWorkbench currently supports CSV uploads."
+          description="Upload your first CSV file to see it listed here and available for exploration. DataLens currently supports CSV uploads."
           action={
             <Button asChild>
               <Link href="/datasets/new">

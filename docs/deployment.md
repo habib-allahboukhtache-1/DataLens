@@ -1,11 +1,24 @@
 # Deployment guide
 
-> For a complete zero-cost, step-by-step deployment (Oracle Always Free ARM VM,
-> DuckDNS, Caddy/HTTPS, Gemini free tier) see
-> [DEPLOYMENT_FROM_ZERO.md](DEPLOYMENT_FROM_ZERO.md). This document is the
-> general reference.
+> For a complete zero-cost, step-by-step deployment see
+> [DEPLOY_RENDER.md](DEPLOY_RENDER.md) (Render demo, no card) or
+> [DEPLOYMENT_FROM_ZERO.md](DEPLOYMENT_FROM_ZERO.md) (this PC + tunnel, no
+> card). This document is the general reference.
 
-DataWorkbench deploys as two services plus persistent storage:
+> **Renaming note (DataWorkbench → DataLens):** Docker volumes created by older
+> versions are named `dataworkbench-*`; the compose projects now create
+> `datalens-*` volumes, so an existing installation would start with an empty
+> `/data`. Migrate once (example for the public stack) before starting:
+>
+> ```powershell
+> docker volume create datalens-public_datalens-data
+> docker run --rm -v dataworkbench-public_dataworkbench-data:/from -v datalens-public_datalens-data:/to alpine sh -c "cp -a /from/. /to/"
+> ```
+>
+> `docker volume ls` shows the exact existing names. Skip this if you have no
+> data to keep (a fresh install simply shows the first-run setup).
+
+DataLens deploys as two services plus persistent storage:
 
 ```
 browser ──► frontend (Next.js, :3000) ──proxy /api/*──► backend (FastAPI, :8000)
@@ -103,7 +116,7 @@ docker compose down        # keeps the data volume
 ```
 
 Rebuilding images (`docker compose build`) or recreating containers never
-touches the `dataworkbench-data` volume. To copy the env file:
+touches the `datalens-data` volume. To copy the env file:
 
 ```powershell
 Copy-Item .env.production.example .env
@@ -156,7 +169,7 @@ cd backend
 # Optional: --exclude-secrets to omit the API key file
 
 # Restore into a directory (application stopped)
-.\.venv\Scripts\python.exe scripts\restore.py C:\backups\dataworkbench-backup-<stamp>.zip --target C:\restored
+.\.venv\Scripts\python.exe scripts\restore.py C:\backups\datalens-backup-<stamp>.zip --target C:\restored
 # --force overwrites an existing database in the target
 ```
 

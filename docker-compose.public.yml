@@ -1,4 +1,4 @@
-# Card-free public deployment: DataWorkbench runs on this PC and is exposed
+# Card-free public deployment: DataLens runs on this PC and is exposed
 # through a free Cloudflare quick tunnel (no account, no card, HTTPS).
 #
 #   powershell -File deploy/start-public.ps1     # start + print the public URL
@@ -6,13 +6,13 @@
 #
 # The tunnel URL is random per start. The PC must stay on for the site to stay
 # up; data lives in the named volume below.
-name: dataworkbench-public
+name: datalens-public
 
 services:
   backend:
     build:
       context: ./backend
-    image: dataworkbench-backend:prod
+    image: datalens-backend:prod
     environment:
       DEBUG: "false"
       AUTH_REQUIRED: "true"
@@ -31,7 +31,7 @@ services:
       ASSISTANT_API_KEY: ${ASSISTANT_API_KEY:-}
       MAX_UPLOAD_BYTES: ${MAX_UPLOAD_BYTES:-52428800}
     volumes:
-      - dataworkbench-data:/data
+      - datalens-data:/data
     restart: unless-stopped
     healthcheck:
       test:
@@ -52,7 +52,7 @@ services:
       args:
         BACKEND_INTERNAL_URL: http://backend:8000
         NEXT_PUBLIC_API_BASE_URL: ""
-    image: dataworkbench-frontend:prod
+    image: datalens-frontend:prod
     environment:
       NODE_ENV: production
     ports:
@@ -70,4 +70,4 @@ services:
       retries: 3
 
 volumes:
-  dataworkbench-data:
+  datalens-data:

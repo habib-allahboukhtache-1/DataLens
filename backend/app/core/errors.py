@@ -10,7 +10,7 @@ import logging
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
-logger = logging.getLogger("dataworkbench.errors")
+logger = logging.getLogger("datalens.errors")
 
 
 class ApiError(Exception):

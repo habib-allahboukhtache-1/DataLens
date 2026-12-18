@@ -1,4 +1,4 @@
-# Deploy DataWorkbench on Render (zero cost, no card) — public demo
+# Deploy DataLens on Render (zero cost, no card) — public demo
 
 Render's Hobby workspace has free web services ($0/month, 512 MB RAM). This gives
 you a **public HTTPS deployment without a card and without keeping your PC on**.
@@ -33,7 +33,7 @@ workspace $0 + compute; free compute plan 512 MB RAM; Docker builds supported).
 3. Connect your GitHub account if asked, then select
    `habib-allahboukhtache-1/DataLens`.
 4. Branch: `main`. Render reads `render.yaml` from the repository and shows two
-   services: `dataworkbench-backend` (Docker) and `dataworkbench-frontend`
+   services: `datalens-backend` (Docker) and `datalens-frontend`
    (Node).
 5. Render asks for the variables marked `sync: false` in `render.yaml`:
    - `CORS_ORIGINS` → put a temporary value `http://localhost:3000` (fixed in step 4).
@@ -60,8 +60,8 @@ manually:
 
 After creation, each service has a dashboard URL like:
 
-- `https://dataworkbench-backend.onrender.com`
-- `https://dataworkbench-frontend.onrender.com`
+- `https://datalens-backend.onrender.com`
+- `https://datalens-frontend.onrender.com`
 
 (The names come from `render.yaml`; if a name is taken Render appends a suffix
 — use the exact URLs shown in your dashboard.)
@@ -92,7 +92,7 @@ to the backend. That keeps the session cookie same-origin.
 ## 6. Configure Gemini (optional, free tier, no card)
 
 1. <https://aistudio.google.com/apikey> → **Create API key** → copy.
-2. In DataWorkbench: **Settings → AI Assistant provider** → Provider
+2. In DataLens: **Settings → AI Assistant provider** → Provider
    **Google Gemini** → paste the model id available to you (from AI Studio) →
    paste the key → **Test connection** → **Save provider settings**.
 3. Open **AI Assistant** and ask a question.

@@ -144,7 +144,7 @@ def test_restore_rejects_non_backup_archives(tmp_path):
     not_a_backup = tmp_path / "plain.zip"
     with zipfile.ZipFile(not_a_backup, "w") as bundle:
         bundle.writestr("hello.txt", b"hi")
-    with pytest.raises(BackupError, match="Not a valid DataWorkbench backup"):
+    with pytest.raises(BackupError, match="Not a valid DataLens backup"):
         BackupService(settings).restore(not_a_backup, tmp_path / "restored")
     broken = tmp_path / "broken.zip"
     broken.write_bytes(b"this is not a zip")

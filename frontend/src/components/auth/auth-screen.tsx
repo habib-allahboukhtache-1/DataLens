@@ -54,7 +54,7 @@ export function AuthScreen({ ownerExists }: { ownerExists: boolean }) {
           </span>
           <span className="leading-tight">
             <span className="block text-lg font-semibold tracking-tight text-foreground">
-              DataWorkbench
+              DataLens
             </span>
             <span className="block text-xs text-muted-foreground">Data science workspace</span>
           </span>

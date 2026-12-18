@@ -17,7 +17,7 @@ from app.engines.compute.schemas import WORKLOAD_CORRELATION
 from app.engines.profiling.column_profiler import finite_or_none
 from app.engines.profiling.schemas import CorrelationResponse
 
-logger = logging.getLogger("dataworkbench.profiling")
+logger = logging.getLogger("datalens.profiling")
 
 MAX_CORRELATION_COLUMNS = 50
 MIN_PAIR_OBSERVATIONS = 3

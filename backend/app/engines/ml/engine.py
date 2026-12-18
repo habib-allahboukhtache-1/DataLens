@@ -45,7 +45,7 @@ from app.engines.ml.validators import (
     validate_experiment_config,
 )
 
-logger = logging.getLogger("dataworkbench.ml")
+logger = logging.getLogger("datalens.ml")
 
 
 @dataclass

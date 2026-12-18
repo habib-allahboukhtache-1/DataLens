@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 /*
- * DataWorkbench design tokens — "Scientific Workspace · Premium Light"
+ * DataLens design tokens — "Scientific Workspace · Premium Light"
  * Single source of truth for colour, type and radius. Components must use
  * these utilities (bg-background, text-primary, border-border, ...) rather
  * than ad-hoc hex values.

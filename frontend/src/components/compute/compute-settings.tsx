@@ -77,7 +77,7 @@ export function ComputeSettingsPage() {
     <>
       <PageHeader
         title="Settings"
-        description="Compute devices available to DataWorkbench, installed acceleration backends and the backend used for new work."
+        description="Compute devices available to DataLens, installed acceleration backends and the backend used for new work."
         actions={
           <Button
             type="button"

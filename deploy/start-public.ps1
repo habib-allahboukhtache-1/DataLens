@@ -1,4 +1,4 @@
-# Start DataWorkbench on this PC and expose it publicly over HTTPS with a free
+# Start DataLens on this PC and expose it publicly over HTTPS with a free
 # Cloudflare quick tunnel (no account, no card).
 #
 #   powershell -File deploy/start-public.ps1
@@ -77,7 +77,7 @@ if ($LASTEXITCODE -ne 0) {
 }
 
 Write-Host ""
-Write-Host "DataWorkbench is starting." -ForegroundColor Green
+Write-Host "DataLens is starting." -ForegroundColor Green
 Write-Host "  Public:  $url"
 Write-Host "  Local:   http://localhost:$FrontendPort"
 Write-Host "First visit: create the owner account."

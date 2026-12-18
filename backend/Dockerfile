@@ -1,4 +1,4 @@
-# DataWorkbench backend: FastAPI + uvicorn (CPU-only; GPU libs are an optional extra).
+# DataLens backend: FastAPI + uvicorn (CPU-only; GPU libs are an optional extra).
 FROM python:3.13-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \

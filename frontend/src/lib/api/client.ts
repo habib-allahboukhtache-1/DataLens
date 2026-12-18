@@ -1,5 +1,5 @@
 /**
- * Minimal typed API client for the DataWorkbench backend.
+ * Minimal typed API client for the DataLens backend.
  * Data layer only — no UI concerns live here.
  */
 

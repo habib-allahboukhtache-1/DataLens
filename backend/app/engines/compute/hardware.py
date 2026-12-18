@@ -15,7 +15,7 @@ import subprocess
 
 from app.engines.compute.schemas import CpuInfo, GpuInfo
 
-logger = logging.getLogger("dataworkbench.compute")
+logger = logging.getLogger("datalens.compute")
 
 _NVIDIA_SMI_QUERY = [
     "--query-gpu=name,memory.total,memory.free,driver_version",

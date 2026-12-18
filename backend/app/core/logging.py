@@ -16,4 +16,4 @@ def configure_logging(debug: bool = False) -> logging.Logger:
     root = logging.getLogger()
     root.handlers = [handler]
     root.setLevel(level)
-    return logging.getLogger("dataworkbench")
+    return logging.getLogger("datalens")

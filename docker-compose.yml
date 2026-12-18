@@ -1,11 +1,11 @@
-# DataWorkbench production-style deployment.
+# DataLens production-style deployment.
 #
 #   docker compose up --build -d
 #   open http://localhost:3000  (first run asks to create the owner account)
 #
-# User data lives in the named volume `dataworkbench-data`; rebuilding images
+# User data lives in the named volume `datalens-data`; rebuilding images
 # or recreating containers never removes it.
-name: dataworkbench
+name: datalens
 
 services:
   backend:
@@ -25,7 +25,7 @@ services:
       # Optional: provide an LLM key through the environment instead of the UI.
       ASSISTANT_API_KEY: ${ASSISTANT_API_KEY:-}
     volumes:
-      - dataworkbench-data:/data
+      - datalens-data:/data
     ports:
       - "${BACKEND_PORT:-8000}:8000"
     restart: unless-stopped
@@ -59,4 +59,4 @@ services:
     restart: unless-stopped
 
 volumes:
-  dataworkbench-data:
+  datalens-data:

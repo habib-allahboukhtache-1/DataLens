@@ -1,6 +1,6 @@
 # GPU setup (optional)
 
-DataWorkbench runs fully on CPU with no GPU dependencies. GPU acceleration is
+DataLens runs fully on CPU with no GPU dependencies. GPU acceleration is
 optional and only changes where supported workloads execute.
 
 Verified environment: **Windows 11**, Python 3.13, NVIDIA RTX 4070 Laptop GPU,

@@ -11,7 +11,7 @@ from fastapi.responses import JSONResponse
 from app.core.config import Settings
 from app.services.auth_service import AuthService
 
-logger = logging.getLogger("dataworkbench.request")
+logger = logging.getLogger("datalens.request")
 
 REQUEST_ID_HEADER = "X-Request-ID"
 request_id_context: ContextVar[str] = ContextVar("request_id", default="-")

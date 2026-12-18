@@ -77,7 +77,7 @@ from app.services.dataset_cache import DatasetFrameCache
 from app.services.ml_artifacts import ArtifactError, MLArtifactStore
 from app.services.storage import DatasetStorage
 
-logger = logging.getLogger("dataworkbench.ml")
+logger = logging.getLogger("datalens.ml")
 
 
 class _ExperimentFailure(Exception):

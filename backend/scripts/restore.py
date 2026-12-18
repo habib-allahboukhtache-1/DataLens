@@ -1,10 +1,10 @@
-"""Restore a DataWorkbench backup archive.
+"""Restore a DataLens backup archive.
 
 Stop the application first. The archive is verified (sha256 manifest) before
 anything is written.
 
 Usage (from backend/):
-    .\\.venv\\Scripts\\python.exe scripts\\restore.py C:\\backups\\dataworkbench-backup-....zip --target C:\\restored
+    .\\.venv\\Scripts\\python.exe scripts\\restore.py C:\\backups\\datalens-backup-....zip --target C:\\restored
     .\\.venv\\Scripts\\python.exe scripts\\restore.py archive.zip --target C:\\restored --force
 """
 
@@ -19,7 +19,7 @@ from app.services.backup_service import BackupError, BackupService
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Restore a DataWorkbench backup.")
+    parser = argparse.ArgumentParser(description="Restore a DataLens backup.")
     parser.add_argument("archive", type=Path, help="Backup .zip produced by backup.py.")
     parser.add_argument(
         "--target",

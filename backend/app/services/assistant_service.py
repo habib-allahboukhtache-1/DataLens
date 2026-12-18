@@ -2,7 +2,7 @@
 
 The LLM never receives raw datasets and never gets free-form backend access:
 every number it can see comes from a validated tool that delegates to the
-existing DataWorkbench services. Provider output is untrusted input.
+existing DataLens services. Provider output is untrusted input.
 """
 
 import json
@@ -48,7 +48,7 @@ from app.schemas.assistant import (
 )
 from app.services.assistant_secrets import AssistantSecretStore
 
-logger = logging.getLogger("dataworkbench.assistant")
+logger = logging.getLogger("datalens.assistant")
 
 PROVIDER_NAMES = ("openai_compatible", "ollama", "gemini")
 DEFAULT_TITLE = "New conversation"

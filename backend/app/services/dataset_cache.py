@@ -25,7 +25,7 @@ import polars as pl
 
 from app.engines.csv import scan_dataset_csv
 
-logger = logging.getLogger("dataworkbench.cache")
+logger = logging.getLogger("datalens.cache")
 
 _SAFE_STEM = re.compile(r"^[A-Za-z0-9_-]+$")
 

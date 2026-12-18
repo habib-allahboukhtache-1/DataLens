@@ -18,7 +18,7 @@ class Settings(BaseSettings):
         env_file=str(BACKEND_DIR / ".env"), env_file_encoding="utf-8", extra="ignore"
     )
 
-    app_name: str = "DataWorkbench API"
+    app_name: str = "DataLens API"
     app_version: str = "0.1.0"
     debug: bool = False
     host: str = "127.0.0.1"

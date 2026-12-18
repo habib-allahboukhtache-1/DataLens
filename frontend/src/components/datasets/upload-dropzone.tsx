@@ -35,7 +35,7 @@ export function UploadDropzone({ file, onFileSelected, disabled }: UploadDropzon
       }
       if (!isCsvFile(candidate)) {
         setTypeError(
-          `"${candidate.name}" is not a CSV file. DataWorkbench currently supports CSV uploads only.`,
+          `"${candidate.name}" is not a CSV file. DataLens currently supports CSV uploads only.`,
         );
         onFileSelected(null);
         return;

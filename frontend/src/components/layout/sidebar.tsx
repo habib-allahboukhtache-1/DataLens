@@ -91,7 +91,7 @@ export function Sidebar() {
         </span>
         <span className="leading-tight">
           <span className="block text-sm font-semibold tracking-tight text-white">
-            DataWorkbench
+            DataLens
           </span>
           <span className="block text-[11px] text-slate-400">Data science workspace</span>
         </span>

@@ -33,7 +33,7 @@ from app.engines.profiling.schemas import (
     QualityReport,
 )
 
-logger = logging.getLogger("dataworkbench.profiling")
+logger = logging.getLogger("datalens.profiling")
 
 IQR_MULTIPLIER = 1.5
 HIGH_CARDINALITY_MIN_UNIQUE = 20

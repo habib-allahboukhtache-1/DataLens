@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Prepare an Ubuntu 22.04/24.04 VM (ARM64 or x86_64) for DataWorkbench.
+# Prepare an Ubuntu 22.04/24.04 VM (ARM64 or x86_64) for DataLens.
 # Run as root:  sudo bash deploy/bootstrap-ubuntu.sh
 #
 # It updates the system, installs Docker + the Compose plugin from Docker's
 # official repository, enables unattended security updates, configures a
-# minimal firewall (SSH/80/443) and creates /opt/dataworkbench.
+# minimal firewall (SSH/80/443) and creates /opt/datalens.
 # It does NOT change SSH configuration (do that manually and carefully) and
 # does not start the application.
 set -euo pipefail
@@ -49,11 +49,11 @@ ufw --force enable
 ufw status verbose
 
 echo "== Application directory =="
-mkdir -p /opt/dataworkbench
-chown "${SUDO_USER:-root}":"${SUDO_USER:-root}" /opt/dataworkbench 2>/dev/null || true
+mkdir -p /opt/datalens
+chown "${SUDO_USER:-root}":"${SUDO_USER:-root}" /opt/datalens 2>/dev/null || true
 
 echo "== Versions =="
 docker --version
 docker compose version
 echo
-echo "Bootstrap done. Next: clone the repository into /opt/dataworkbench and follow docs/DEPLOYMENT_FROM_ZERO.md."
+echo "Bootstrap done. Next: clone the repository into /opt/datalens and follow docs/DEPLOYMENT_FROM_ZERO.md."

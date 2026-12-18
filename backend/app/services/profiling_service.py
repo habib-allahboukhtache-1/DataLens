@@ -27,7 +27,7 @@ from app.repositories.dataset_repository import DatasetRepository
 from app.services.compute_service import ComputeService
 from app.services.storage import DatasetStorage
 
-logger = logging.getLogger("dataworkbench.profiling")
+logger = logging.getLogger("datalens.profiling")
 
 
 class ProfilingService:

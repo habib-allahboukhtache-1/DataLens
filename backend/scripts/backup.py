@@ -1,4 +1,4 @@
-"""Create a DataWorkbench backup archive (database + datasets + artifacts).
+"""Create a DataLens backup archive (database + datasets + artifacts).
 
 Usage (from backend/):
     .\\.venv\\Scripts\\python.exe scripts\\backup.py --output C:\\backups
@@ -16,7 +16,7 @@ from app.services.backup_service import BackupError, BackupService
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Back up DataWorkbench state.")
+    parser = argparse.ArgumentParser(description="Back up DataLens state.")
     parser.add_argument(
         "--output", type=Path, default=Path("backups"), help="Directory for the archive."
     )

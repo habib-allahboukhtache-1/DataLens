@@ -1,6 +1,6 @@
 # Security
 
-DataWorkbench is a **single-user** workspace. It is not multi-tenant: there is
+DataLens is a **single-user** workspace. It is not multi-tenant: there is
 one owner account and every authenticated session sees the same data. This is
 a deliberate V1 scope, documented here rather than implied.
 

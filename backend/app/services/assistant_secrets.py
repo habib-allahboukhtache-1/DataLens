@@ -16,7 +16,7 @@ import logging
 import os
 from pathlib import Path
 
-logger = logging.getLogger("dataworkbench.assistant")
+logger = logging.getLogger("datalens.assistant")
 
 ENV_VAR = "ASSISTANT_API_KEY"
 

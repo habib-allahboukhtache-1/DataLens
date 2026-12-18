@@ -1,4 +1,4 @@
-"""Validated tool registry and the DataWorkbench tool implementations."""
+"""Validated tool registry and the DataLens tool implementations."""
 
 from app.engines.assistant.tools.cleaning_tools import register_cleaning_tools
 from app.engines.assistant.tools.dataset_tools import register_dataset_tools

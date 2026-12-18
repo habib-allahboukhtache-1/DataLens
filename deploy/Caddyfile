@@ -1,4 +1,4 @@
-# DataWorkbench reverse proxy.
+# DataLens reverse proxy.
 #
 # Replace the domain and the ACME e-mail, then:
 #   sudo cp deploy/Caddyfile /etc/caddy/Caddyfile   # only if Caddy runs on the host

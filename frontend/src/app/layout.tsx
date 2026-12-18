@@ -10,7 +10,7 @@ import { Providers } from "@/components/providers";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "DataWorkbench",
+  title: "DataLens",
   description: "Upload, explore and analyse datasets in a focused scientific workspace.",
 };
 

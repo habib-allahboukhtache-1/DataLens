@@ -11,11 +11,11 @@ $root = Split-Path -Parent $PSScriptRoot
 Set-Location $root
 
 Write-Host "== Building backend for linux/arm64 ==" -ForegroundColor Cyan
-docker buildx build --platform linux/arm64 -t dataworkbench-backend:arm64 ./backend --load
+docker buildx build --platform linux/arm64 -t datalens-backend:arm64 ./backend --load
 if ($LASTEXITCODE -ne 0) { throw "ARM64 backend build failed" }
 
 Write-Host "== Building frontend for linux/arm64 ==" -ForegroundColor Cyan
-docker buildx build --platform linux/arm64 -t dataworkbench-frontend:arm64 ./frontend --load
+docker buildx build --platform linux/arm64 -t datalens-frontend:arm64 ./frontend --load
 if ($LASTEXITCODE -ne 0) { throw "ARM64 frontend build failed" }
 
 Write-Host "ARM64 image builds succeeded." -ForegroundColor Green
@@ -24,7 +24,7 @@ if ($StartBackend) {
     Write-Host "== Starting the ARM64 backend under emulation on port 8010 ==" -ForegroundColor Cyan
     docker rm -f dw-arm64-check 2>$null | Out-Null
     docker run -d --name dw-arm64-check --platform linux/arm64 -p 8010:8000 `
-        -e AUTH_REQUIRED=false dataworkbench-backend:arm64 | Out-Null
+        -e AUTH_REQUIRED=false datalens-backend:arm64 | Out-Null
     $healthy = $false
     for ($i = 0; $i -lt 60; $i++) {
         Start-Sleep -Seconds 3

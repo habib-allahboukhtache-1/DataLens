@@ -28,7 +28,7 @@ from pathlib import Path
 
 from app.core.config import Settings
 
-logger = logging.getLogger("dataworkbench.backup")
+logger = logging.getLogger("datalens.backup")
 
 FORMAT_VERSION = 1
 MANIFEST_NAME = "manifest.json"
@@ -72,7 +72,7 @@ class BackupService:
         output_dir = Path(output_dir)
         output_dir.mkdir(parents=True, exist_ok=True)
         stamp = datetime.now(UTC).strftime("%Y%m%d-%H%M%S")
-        archive_path = output_dir / f"dataworkbench-backup-{stamp}.zip"
+        archive_path = output_dir / f"datalens-backup-{stamp}.zip"
         manifest = BackupManifest(
             created_at=datetime.now(UTC).isoformat(), include_secrets=include_secrets
         )
@@ -154,7 +154,7 @@ class BackupService:
                             raise BackupError(f"Archive member escapes the target: {member}")
                     archive.extractall(staging)
             except (zipfile.BadZipFile, KeyError, ValueError) as exc:
-                raise BackupError(f"Not a valid DataWorkbench backup: {exc}") from exc
+                raise BackupError(f"Not a valid DataLens backup: {exc}") from exc
 
             for entry in manifest.files:
                 path = staging / entry["path"]

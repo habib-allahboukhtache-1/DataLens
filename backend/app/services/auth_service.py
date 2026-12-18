@@ -30,7 +30,7 @@ from app.models.auth import SessionRecord, UserRecord
 from app.repositories.auth_repository import AuthRepository
 from app.schemas.auth import AuthStatusOut, CredentialsIn, SetupIn
 
-logger = logging.getLogger("dataworkbench.auth")
+logger = logging.getLogger("datalens.auth")
 
 SESSION_TOKEN_BYTES = 32
 TOUCH_INTERVAL = timedelta(minutes=5)

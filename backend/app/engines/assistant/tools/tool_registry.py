@@ -23,7 +23,7 @@ from app.engines.assistant.safety.permissions import (
 )
 from app.engines.assistant.safety.validators import ToolError, limit_result
 
-logger = logging.getLogger("dataworkbench.assistant")
+logger = logging.getLogger("datalens.assistant")
 
 
 @dataclass

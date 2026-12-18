@@ -7,7 +7,7 @@ prose or emit exactly one fenced JSON tool call:
 
 Tool calls are parsed defensively, validated against the registry's Pydantic
 schemas (never trusted because the model produced them), executed through the
-existing DataWorkbench services, and their results are fed back framed as
+existing DataLens services, and their results are fed back framed as
 untrusted data. Loops are bounded by ``max_tool_steps``.
 """
 
@@ -32,9 +32,9 @@ from app.engines.assistant.tools.tool_registry import (
     ToolRegistry,
 )
 
-logger = logging.getLogger("dataworkbench.assistant")
+logger = logging.getLogger("datalens.assistant")
 
-SYSTEM_PROMPT = """You are the DataWorkbench AI Data Assistant, an expert data-science copilot.
+SYSTEM_PROMPT = """You are the DataLens AI Data Assistant, an expert data-science copilot.
 
 You help users understand their datasets, interpret profiling results, plan cleaning,
 and interpret ML experiments. You can inspect data only through the tools listed below.

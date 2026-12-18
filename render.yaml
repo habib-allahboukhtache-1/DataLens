@@ -11,7 +11,7 @@
 # in by you after the services are created.
 services:
   - type: web
-    name: dataworkbench-backend
+    name: datalens-backend
     runtime: docker
     plan: free
     region: frankfurt
@@ -24,7 +24,7 @@ services:
         value: "true"
       - key: AUTH_COOKIE_SECURE
         value: "true"
-      # Set to the frontend URL, e.g. https://dataworkbench-frontend.onrender.com
+      # Set to the frontend URL, e.g. https://datalens-frontend.onrender.com
       - key: CORS_ORIGINS
         sync: false
       # The public backend host name; "*" is simplest for a demo.
@@ -43,7 +43,7 @@ services:
         sync: false
 
   - type: web
-    name: dataworkbench-frontend
+    name: datalens-frontend
     runtime: node
     plan: free
     region: frankfurt
@@ -55,7 +55,7 @@ services:
       - key: NODE_VERSION
         value: "22"
       # Baked into the Next.js build: the backend's public URL,
-      # e.g. https://dataworkbench-backend.onrender.com
+      # e.g. https://datalens-backend.onrender.com
       - key: BACKEND_INTERNAL_URL
         sync: false
       # Empty: the browser talks to the frontend origin only (same-origin cookies).

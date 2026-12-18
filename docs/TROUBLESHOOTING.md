@@ -53,7 +53,7 @@ Applies to the zero-cost deployment in
 - **Likely cause:** old Docker images/build cache, backups, datasets.
 - **Diagnostic:** `df -h`, `docker system df`.
 - **Fix:** `docker image prune -f`, `docker builder prune -f`,
-  delete old backups under `/opt/dataworkbench/backups` (after copying them
+  delete old backups under `/opt/datalens/backups` (after copying them
   off-server). Do not delete `/data`.
 - **Verify:** `df -h /` shows free space and the app is healthy.
 

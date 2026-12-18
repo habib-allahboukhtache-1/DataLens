@@ -3,9 +3,9 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [project]
-name = "dataworkbench-backend"
+name = "datalens-backend"
 version = "0.1.0"
-description = "DataWorkbench backend API (FastAPI + Polars + SQLite)"
+description = "DataLens backend API (FastAPI + Polars + SQLite)"
 requires-python = ">=3.11"
 dependencies = [
     "fastapi>=0.115",

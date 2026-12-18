@@ -59,7 +59,7 @@ platforms that cannot persist this application's SQLite data.
 
 ## Backing up data
 
-- All state is in the `dataworkbench-public_dataworkbench-data` Docker volume.
+- All state is in the `datalens-public_datalens-data` Docker volume.
 - Weekly: create a backup (see the manual, STAGE 8) and copy the ZIP off the PC.
 - Test one restore before you depend on it.
 - Backups can contain the assistant API key - treat them as sensitive.

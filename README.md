@@ -1,4 +1,4 @@
-# DataWorkbench
+# DataLens
 
 A data-science workspace for uploading datasets, profiling them, detecting
 data-quality problems, running exploratory analysis, and cleaning data through
@@ -177,11 +177,11 @@ account (no default credentials exist).
 ```powershell
 docker compose up --build -d
 # http://localhost:3000 → create the owner account
-docker compose down        # keeps the dataworkbench-data volume
+docker compose down        # keeps the datalens-data volume
 ```
 
 Two services (Next.js frontend with an `/api` proxy, FastAPI backend) plus the
-persistent `dataworkbench-data` volume for the SQLite database, datasets, ML
+persistent `datalens-data` volume for the SQLite database, datasets, ML
 artifacts, assistant secrets and the disposable Parquet cache. Rebuilding
 images or recreating containers never erases user data. Full instructions,
 environment reference, HTTPS, backups and rollback live in
