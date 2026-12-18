@@ -95,7 +95,8 @@ export async function apiPost<T>(
   return (await response.json()) as T;
 }
 
-export async function apiPut<T>(
+async function apiSend<T>(
+  method: "PUT" | "PATCH",
   path: string,
   body: unknown,
   signal?: AbortSignal,
@@ -103,7 +104,7 @@ export async function apiPut<T>(
   let response: Response;
   try {
     response = await fetch(apiUrl(path), {
-      method: "PUT",
+      method,
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),
       signal,
@@ -114,6 +115,25 @@ export async function apiPut<T>(
   }
   if (!response.ok) throw await parseError(response);
   return (await response.json()) as T;
+}
+
+export function apiPut<T>(path: string, body: unknown, signal?: AbortSignal): Promise<T> {
+  return apiSend<T>("PUT", path, body, signal);
+}
+
+export function apiPatch<T>(path: string, body: unknown, signal?: AbortSignal): Promise<T> {
+  return apiSend<T>("PATCH", path, body, signal);
+}
+
+export async function apiDelete(path: string, signal?: AbortSignal): Promise<void> {
+  let response: Response;
+  try {
+    response = await fetch(apiUrl(path), { method: "DELETE", signal });
+  } catch (err) {
+    if (err instanceof DOMException && err.name === "AbortError") throw err;
+    throw new ApiError(0, "network_error", "Could not reach the backend API. Is it running?");
+  }
+  if (!response.ok) throw await parseError(response);
 }
 
 /**
