@@ -57,6 +57,18 @@ def test_providers_and_settings_never_expose_secrets(client):
     assert invalid.json()["code"] == "invalid_provider"
 
 
+def test_settings_base_url_can_be_cleared_with_null(client):
+    client.put(
+        "/api/v1/assistant/settings",
+        json={"base_url": "http://127.0.0.1:11500/v1", "model": "m"},
+    )
+    assert client.get("/api/v1/assistant/settings").json()["base_url"] == (
+        "http://127.0.0.1:11500/v1"
+    )
+    cleared = client.put("/api/v1/assistant/settings", json={"base_url": None})
+    assert cleared.json()["base_url"] is None
+
+
 def test_provider_connection_test_reports_success_and_failure(client):
     install_fake_provider(client, FakeProvider(["ok"]))
     success = client.post(

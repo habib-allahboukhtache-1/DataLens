@@ -155,8 +155,9 @@ class AssistantService:
             stored.provider = payload.provider
         if payload.model is not None:
             stored.model = payload.model.strip()
-        if payload.base_url is not None:
-            stored.base_url = payload.base_url.strip() or None
+        # Distinguish "not provided" from an explicit null (clear the URL).
+        if "base_url" in payload.model_fields_set:
+            stored.base_url = (payload.base_url or "").strip() or None
         if payload.temperature is not None:
             stored.temperature = payload.temperature
         if payload.max_tokens is not None:
