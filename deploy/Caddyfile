@@ -1,8 +1,9 @@
 # DataWorkbench reverse proxy.
 #
 # Replace the domain and the ACME e-mail, then:
-#   sudo cp deploy/Caddyfile /etc/caddy/Caddyfile
-#   sudo systemctl reload caddy
+#   sudo cp deploy/Caddyfile /etc/caddy/Caddyfile   # only if Caddy runs on the host
+# In the provided docker-compose.prod.yml Caddy runs as a container and mounts
+# this file read-only - edit it in the repository and recreate the container.
 #
 # Caddy obtains and renews the Let's Encrypt certificate automatically and
 # redirects plain HTTP to HTTPS. Only this proxy is public; the frontend and
@@ -15,8 +16,15 @@
 your-subdomain.duckdns.org {
 	encode zstd gzip
 
-	# Everything (pages + /api proxy) goes to the Next.js frontend.
-	reverse_proxy frontend:3000
+	# API calls go straight to FastAPI (no double proxy).
+	handle /api/* {
+		reverse_proxy backend:8000
+	}
+
+	# Everything else is the Next.js application.
+	handle {
+		reverse_proxy frontend:3000
+	}
 
 	header {
 		Strict-Transport-Security "max-age=31536000; includeSubDomains"
