@@ -4,6 +4,7 @@ import {
   BarChart3,
   Database,
   FlaskConical,
+  Gauge,
   LayoutDashboard,
   Settings,
   Table2,
@@ -29,9 +30,10 @@ const WORKSPACE: NavItem[] = [
   { label: "Analysis", href: "/analysis", icon: BarChart3 },
   { label: "Cleaning", href: "/cleaning", icon: Wand2 },
   { label: "ML Lab", href: "/ml", icon: FlaskConical },
+  { label: "Benchmarks", href: "/benchmarks", icon: Gauge },
 ];
 
-const PREFERENCES: NavItem[] = [{ label: "Settings", icon: Settings, planned: true }];
+const PREFERENCES: NavItem[] = [{ label: "Settings", href: "/settings", icon: Settings }];
 
 function isActive(pathname: string, href?: string): boolean {
   if (!href) return false;
@@ -122,7 +124,7 @@ export function Sidebar() {
       </nav>
 
       <div className="px-5 py-4 text-[11px] leading-relaxed text-slate-400">
-        CSV ingestion, profiling, cleaning &amp; ML Lab are live.
+        CSV ingestion, profiling, cleaning, ML Lab, GPU acceleration &amp; benchmarks are live.
       </div>
     </div>
   );
