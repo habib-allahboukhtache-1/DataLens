@@ -252,6 +252,26 @@ and [gpu-setup.md](gpu-setup.md) for installation.
 - Benchmark runs persist in `compute_benchmarks` (config, hardware snapshot,
   full result JSON, duration).
 
+## Dataset read cache (`services/dataset_cache.py`)
+
+Stored CSVs are immutable but parsed repeatedly by profiling, cleaning and ML.
+`DatasetFrameCache` converts a file to Parquet once in `storage/cache/` and
+serves later reads from it:
+
+- entries are keyed by the validated stored-file stem and live strictly inside
+  the cache directory;
+- a sidecar JSON fingerprint (size + mtime) invalidates entries when the source
+  changes; corrupted entries are regenerated;
+- writes are atomic (unique temp file + `os.replace`), temp files are removed on
+  failure, and any cache error falls back to the normal CSV parse;
+- the original CSV is never modified; orphan entries are pruned at startup from
+  the registered dataset list.
+
+Measured on 200k×15 rows: warm Parquet reads 22–62 ms versus ~84 ms CSV parsing
+(see [benchmarks.md](benchmarks.md)). This is a read cache, not an out-of-core
+engine: full frames are still materialised per request, bounded by the upload
+cap.
+
 ## Pipeline storage
 
 SQLite tables (created/migrated on startup in `DatasetRepository.init`):
