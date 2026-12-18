@@ -61,10 +61,10 @@ def _to_session(row: sqlite3.Row) -> SessionRecord:
 
 
 class AuthRepository:
-    def __init__(self, db_path: Path) -> None:
-        self._db_path = Path(db_path)
+    def __init__(self, db_path: Path | str) -> None:
+        self._db_path = db_path
 
-    def _connect(self) -> sqlite3.Connection:
+    def _connect(self):
         return connect_database(self._db_path)
 
     def init(self) -> None:

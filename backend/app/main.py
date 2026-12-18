@@ -49,7 +49,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or Settings()
     configure_logging(debug=settings.debug)
 
-    repository = DatasetRepository(settings.database_path)
+    repository = DatasetRepository(settings.database_target)
     repository.init()
     storage = DatasetStorage(settings.datasets_dir)
     preview_engine = PolarsPreviewEngine()
@@ -58,7 +58,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
     # Drop cache entries whose source dataset is gone.
     frame_cache.prune({Path(record.stored_filename).stem for record in repository.list_all()})
-    compute_repository = ComputeRepository(settings.database_path)
+    compute_repository = ComputeRepository(settings.database_target)
     compute_repository.init()
     compute_service = ComputeService(settings=settings, repository=compute_repository)
     dataset_service = DatasetService(
@@ -82,7 +82,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         preview_engine=preview_engine,
         frame_cache=frame_cache,
     )
-    ml_repository = MLRepository(settings.database_path)
+    ml_repository = MLRepository(settings.database_target)
     ml_repository.init()
     ml_artifacts = MLArtifactStore(settings.ml_artifacts_dir)
     ml_service = MLService(
@@ -95,10 +95,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         compute_service=compute_service,
         frame_cache=frame_cache,
     )
-    auth_repository = AuthRepository(settings.database_path)
+    auth_repository = AuthRepository(settings.database_target)
     auth_repository.init()
     auth_service = AuthService(settings=settings, repository=auth_repository)
-    assistant_repository = AssistantRepository(settings.database_path)
+    assistant_repository = AssistantRepository(settings.database_target)
     assistant_repository.init()
     assistant_service = AssistantService(
         settings=settings,

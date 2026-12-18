@@ -5,7 +5,6 @@ dataset storage). Optional capabilities (GPU, LLM provider) are reported for
 operators but never make the application look unhealthy.
 """
 
-import sqlite3
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -13,6 +12,7 @@ from fastapi import APIRouter, Depends, Request, Response, status
 
 from app.api.deps import get_settings
 from app.core.config import Settings
+from app.core.database import connect as connect_database
 from app.schemas.dataset import HealthCheckOut, HealthOut
 
 router = APIRouter(tags=["health"])
@@ -20,13 +20,13 @@ router = APIRouter(tags=["health"])
 
 def _database_check(settings: Settings) -> HealthCheckOut:
     try:
-        connection = sqlite3.connect(settings.database_path, timeout=2.0)
+        connection = connect_database(settings.database_target, timeout=2.0)
         try:
             connection.execute("SELECT 1").fetchone()
         finally:
             connection.close()
         return HealthCheckOut(status="ok")
-    except (sqlite3.Error, OSError) as exc:
+    except Exception as exc:  # noqa: BLE001 - any driver failure means unhealthy
         return HealthCheckOut(status="error", detail=exc.__class__.__name__)
 
 

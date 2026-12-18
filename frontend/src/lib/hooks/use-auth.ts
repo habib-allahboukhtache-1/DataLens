@@ -6,6 +6,7 @@ import {
   fetchAuthStatus,
   login,
   logout,
+  register,
   setupOwner,
   type Credentials,
 } from "@/lib/api/auth";
@@ -37,6 +38,10 @@ export function useLogin() {
 
 export function useSetupOwner() {
   return useAuthMutation((credentials: Credentials) => setupOwner(credentials));
+}
+
+export function useRegister() {
+  return useAuthMutation((credentials: Credentials) => register(credentials));
 }
 
 export function useLogout() {

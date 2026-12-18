@@ -12,6 +12,7 @@ from pathlib import Path
 from typing import Any
 
 from app.core.context import current_owner_id, owner_scope
+from app.core.database import connect as connect_database
 from app.models.ml import MLExperimentRecord, MLModelRecord
 
 _SCHEMA = """
@@ -112,15 +113,11 @@ def _loads(value: str | None) -> Any:
 
 
 class MLRepository:
-    def __init__(self, db_path: Path) -> None:
-        self._db_path = Path(db_path)
+    def __init__(self, db_path: Path | str) -> None:
+        self._db_path = db_path
 
-    def _connect(self) -> sqlite3.Connection:
-        self._db_path.parent.mkdir(parents=True, exist_ok=True)
-        conn = sqlite3.connect(self._db_path, timeout=15.0)
-        conn.row_factory = sqlite3.Row
-        conn.execute("PRAGMA foreign_keys = ON")
-        return conn
+    def _connect(self):
+        return connect_database(self._db_path)
 
     def init(self) -> None:
         with self._connect() as conn:

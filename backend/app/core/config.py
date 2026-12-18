@@ -41,6 +41,9 @@ class Settings(BaseSettings):
     # Data locations (relative values are resolved against BACKEND_DIR).
     data_dir: Path = BACKEND_DIR / "data"
     database_path: Path = BACKEND_DIR / "data" / "workbench.db"
+    # Optional PostgreSQL URL (takes precedence over database_path).
+    # e.g. postgresql://user:password@host:5432/datalens
+    database_url: str | None = None
     datasets_dir: Path = BACKEND_DIR / "storage" / "datasets"
 
     # Upload limits.
@@ -112,6 +115,13 @@ class Settings(BaseSettings):
     @property
     def cors_origin_list(self) -> list[str]:
         return [origin.strip() for origin in self.cors_origins.split(",") if origin.strip()]
+
+    @property
+    def database_target(self) -> Path | str:
+        """PostgreSQL URL when configured, otherwise the SQLite file path."""
+        if self.database_url and self.database_url.strip():
+            return self.database_url.strip()
+        return self.database_path
 
     @property
     def trusted_host_list(self) -> list[str]:

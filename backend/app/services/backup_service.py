@@ -27,6 +27,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from app.core.config import Settings
+from app.core.database import is_postgres_target
 
 logger = logging.getLogger("datalens.backup")
 
@@ -69,6 +70,12 @@ class BackupService:
     # ------------------------------------------------------------------ backup
     def create(self, output_dir: Path, include_secrets: bool = True) -> Path:
         """Write a timestamped backup archive and return its path."""
+        if is_postgres_target(self._settings.database_target):
+            raise BackupError(
+                "PostgreSQL backups are handled by the database provider: use pg_dump or "
+                "the provider's snapshot/backup feature (see docs/deployment.md). The "
+                "SQLite archive tool only applies to file databases."
+            )
         output_dir = Path(output_dir)
         output_dir.mkdir(parents=True, exist_ok=True)
         stamp = datetime.now(UTC).strftime("%Y%m%d-%H%M%S")

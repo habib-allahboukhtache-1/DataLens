@@ -7,6 +7,8 @@ export interface AuthStatus {
   owner_exists: boolean;
   authenticated: boolean;
   username: string | null;
+  role: string | null;
+  registration_allowed: boolean;
 }
 
 export interface AuthSession extends AuthStatus {
@@ -28,6 +30,10 @@ export function setupOwner(credentials: Credentials, signal?: AbortSignal): Prom
 
 export function login(credentials: Credentials, signal?: AbortSignal): Promise<AuthSession> {
   return apiPost<AuthSession>("/api/v1/auth/login", credentials, signal);
+}
+
+export function register(credentials: Credentials, signal?: AbortSignal): Promise<AuthSession> {
+  return apiPost<AuthSession>("/api/v1/auth/register", credentials, signal);
 }
 
 export function logout(signal?: AbortSignal): Promise<AuthStatus> {

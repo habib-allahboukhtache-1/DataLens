@@ -57,5 +57,10 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
   if (!status.auth_required || status.authenticated) {
     return <>{children}</>;
   }
-  return <AuthScreen ownerExists={status.owner_exists} />;
+  return (
+    <AuthScreen
+      ownerExists={status.owner_exists}
+      registrationAllowed={status.registration_allowed}
+    />
+  );
 }

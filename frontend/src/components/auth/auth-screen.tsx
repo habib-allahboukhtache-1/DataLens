@@ -5,18 +5,27 @@ import * as React from "react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { useLogin, useSetupOwner } from "@/lib/hooks/use-auth";
+import { useLogin, useRegister, useSetupOwner } from "@/lib/hooks/use-auth";
 
 /**
- * Full-page owner sign-in / first-run setup. Credentials are posted to the
- * backend, which sets an HttpOnly session cookie - the token never touches
- * JavaScript state here.
+ * Full-page sign-in / first-run setup / member registration. Credentials are
+ * posted to the backend, which sets an HttpOnly session cookie - the token
+ * never touches JavaScript state here.
  */
-export function AuthScreen({ ownerExists }: { ownerExists: boolean }) {
+export function AuthScreen({
+  ownerExists,
+  registrationAllowed = true,
+}: {
+  ownerExists: boolean;
+  registrationAllowed?: boolean;
+}) {
   const setupMode = !ownerExists;
+  const [registerMode, setRegisterMode] = React.useState(false);
+  const register = registerMode && !setupMode;
   const loginMutation = useLogin();
   const setupMutation = useSetupOwner();
-  const mutation = setupMode ? setupMutation : loginMutation;
+  const registerMutation = useRegister();
+  const mutation = setupMode ? setupMutation : register ? registerMutation : loginMutation;
 
   const [username, setUsername] = React.useState("");
   const [password, setPassword] = React.useState("");
@@ -30,7 +39,7 @@ export function AuthScreen({ ownerExists }: { ownerExists: boolean }) {
       setLocalError("Enter your username and password.");
       return;
     }
-    if (setupMode) {
+    if (setupMode || register) {
       if (password.length < 10) {
         setLocalError("The password must be at least 10 characters long.");
         return;
@@ -62,12 +71,14 @@ export function AuthScreen({ ownerExists }: { ownerExists: boolean }) {
 
         <div className="rounded-xl border border-border bg-surface p-6 shadow-card sm:p-8">
           <h1 className="text-lg font-semibold tracking-tight text-foreground">
-            {setupMode ? "Create the owner account" : "Sign in"}
+            {setupMode ? "Create the admin account" : register ? "Create your account" : "Sign in"}
           </h1>
           <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
             {setupMode
-              ? "This installation has no owner yet. Choose the credentials for the single owner account - they protect every dataset, experiment and conversation."
-              : "Enter the owner credentials to access this workspace."}
+              ? "This installation has no accounts yet. The first account is the administrator; you can register more members afterwards."
+              : register
+                ? "Register a member account. Each account only sees its own datasets, experiments and conversations."
+                : "Enter your credentials to access this workspace."}
           </p>
 
           <form onSubmit={submit} className="mt-5 space-y-4" noValidate>
@@ -106,16 +117,16 @@ export function AuthScreen({ ownerExists }: { ownerExists: boolean }) {
                   id="auth-password"
                   type="password"
                   value={password}
-                  autoComplete={setupMode ? "new-password" : "current-password"}
+                  autoComplete={setupMode || register ? "new-password" : "current-password"}
                   onChange={(event) => setPassword(event.target.value)}
                   className="pl-8"
-                  placeholder={setupMode ? "At least 10 characters" : "Your password"}
+                  placeholder={setupMode || register ? "At least 10 characters" : "Your password"}
                   disabled={mutation.isPending}
                 />
               </div>
             </div>
 
-            {setupMode ? (
+            {setupMode || register ? (
               <div className="space-y-1.5">
                 <label
                   htmlFor="auth-confirm"
@@ -154,17 +165,37 @@ export function AuthScreen({ ownerExists }: { ownerExists: boolean }) {
               {mutation.isPending
                 ? setupMode
                   ? "Creating account…"
-                  : "Signing in…"
+                  : register
+                    ? "Creating account…"
+                    : "Signing in…"
                 : setupMode
-                  ? "Create owner account"
-                  : "Sign in"}
+                  ? "Create admin account"
+                  : register
+                    ? "Create account"
+                    : "Sign in"}
             </Button>
+
+            {!setupMode && registrationAllowed ? (
+              <p className="text-center text-xs text-muted-foreground">
+                {register ? "Already have an account?" : "Need an account?"}{" "}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setRegisterMode((previous) => !previous);
+                    setLocalError(null);
+                  }}
+                  className="font-medium text-primary hover:underline"
+                >
+                  {register ? "Sign in" : "Create one"}
+                </button>
+              </p>
+            ) : null}
           </form>
         </div>
 
         <p className="mt-4 text-center text-[11px] leading-relaxed text-muted-foreground">
-          Single-user workspace · passwords are hashed with Argon2id · sessions use
-          HttpOnly cookies.
+          Passwords are hashed with Argon2id · sessions use HttpOnly cookies · each
+          account sees only its own data.
         </p>
       </div>
     </div>

@@ -30,11 +30,11 @@ describe("AuthScreen", () => {
       </Providers>,
     );
 
-    expect(screen.getByRole("heading", { name: "Create the owner account" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Create the admin account" })).toBeInTheDocument();
     await user.type(screen.getByLabelText("Username"), "owner");
     await user.type(screen.getByLabelText("Password"), "correct-horse-battery");
     await user.type(screen.getByLabelText("Confirm password"), "correct-horse-battery");
-    await user.click(screen.getByRole("button", { name: /create owner account/i }));
+    await user.click(screen.getByRole("button", { name: /create admin account/i }));
 
     await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
     const [url, init] = fetchMock.mock.calls[0];
@@ -59,7 +59,7 @@ describe("AuthScreen", () => {
     await user.type(screen.getByLabelText("Username"), "owner");
     await user.type(screen.getByLabelText("Password"), "correct-horse-battery");
     await user.type(screen.getByLabelText("Confirm password"), "something-else-entirely");
-    await user.click(screen.getByRole("button", { name: /create owner account/i }));
+    await user.click(screen.getByRole("button", { name: /create admin account/i }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent(/does not match/i);
     expect(fetchMock).not.toHaveBeenCalled();
@@ -73,5 +73,28 @@ describe("AuthScreen", () => {
     );
     expect(screen.getByRole("heading", { name: "Sign in" })).toBeInTheDocument();
     expect(screen.queryByLabelText("Confirm password")).not.toBeInTheDocument();
+  });
+
+  it("switches to member registration when allowed", async () => {
+    const user = userEvent.setup();
+    render(
+      <Providers>
+        <AuthScreen ownerExists registrationAllowed />
+      </Providers>,
+    );
+    await user.click(screen.getByRole("button", { name: "Create one" }));
+    expect(screen.getByRole("heading", { name: "Create your account" })).toBeInTheDocument();
+    expect(screen.getByLabelText("Confirm password")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Sign in" }));
+    expect(screen.getByRole("heading", { name: "Sign in" })).toBeInTheDocument();
+  });
+
+  it("hides registration when the deployment disables it", () => {
+    render(
+      <Providers>
+        <AuthScreen ownerExists registrationAllowed={false} />
+      </Providers>,
+    );
+    expect(screen.queryByRole("button", { name: "Create one" })).not.toBeInTheDocument();
   });
 });
