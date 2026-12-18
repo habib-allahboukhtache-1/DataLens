@@ -230,6 +230,13 @@ are unavailable.
 | `GET /api/v1/ml/experiments/{id}/predictions?model_id&page&page_size&only_incorrect` | Paginated held-out test predictions + stats |
 | `GET /api/v1/ml/experiments/{id}/models/{model_id}` | Model detail incl. artifact availability |
 | `POST /api/v1/ml/experiments/{id}/models/{model_id}/predict` | Inference on new rows with the saved pipeline |
+| `GET /api/v1/compute/capabilities?refresh` | Detected CPU/GPU devices and acceleration backends |
+| `GET /api/v1/compute/settings` | Compute preference and the backend it resolves to |
+| `PUT /api/v1/compute/settings` | Persist `auto`/`cpu`/`gpu` + CPU fallback |
+| `GET /api/v1/compute/benchmark-suites` | Available benchmark suites |
+| `GET /api/v1/compute/benchmarks` | Benchmark history (newest first) |
+| `POST /api/v1/compute/benchmarks/run` | Run a suite and persist results → 201 |
+| `GET /api/v1/compute/benchmarks/{benchmark_id}` | One benchmark run with full results |
 
 Upload rules: `.csv` only, ≤ 50 MiB (configurable), streamed with size
 enforcement; stored under a server-generated UUID name (the client filename
@@ -252,6 +259,7 @@ docs/       Architecture notes
 
 Compute is isolated behind engine classes (`PreviewEngine`,
 `PolarsDatasetProfiler`, `PolarsCleaningEngine`, `MLExperimentEngine`) that
-return plain Pydantic models and know nothing about FastAPI, so a future GPU
-engine (cuDF/RAPIDS) could be introduced without changing the API or UI. No GPU
-dependencies are installed.
+return plain Pydantic models and know nothing about FastAPI. GPU support lives
+in `app/engines/compute/` (hardware detection, capability probes, backend
+resolution, CuPy ops, benchmarks) and is optional: the same code paths run on
+CPU when no GPU backend exists.
