@@ -32,7 +32,7 @@ def populate(settings, tmp_path):
     artifact_dir = settings.ml_artifacts_dir / "exp-1"
     artifact_dir.mkdir(parents=True, exist_ok=True)
     (artifact_dir / "model.joblib").write_bytes(b"artifact-bytes")
-    AssistantSecretStore(settings.assistant_secrets_path).set("sk-test-secret")
+    AssistantSecretStore(settings.assistant_secrets_path).set("user-a", "sk-test-secret")
     return dataset
 
 
@@ -69,7 +69,10 @@ def test_backup_and_restore_roundtrip(tmp_path):
     manifest = BackupService(settings).restore(archive, target)
     assert (target / "workbench.db").is_file()
     assert (target / "ml_artifacts" / "exp-1" / "model.joblib").read_bytes() == b"artifact-bytes"
-    assert AssistantSecretStore(target / "assistant_secrets.json").get() == "sk-test-secret"
+    assert (
+        AssistantSecretStore(target / "assistant_secrets.json").get("user-a")
+        == "sk-test-secret"
+    )
 
     # The restored database serves the original dataset.
     with TestClient(create_app(restored_settings(target))) as client:

@@ -8,6 +8,8 @@ class AuthStatusOut(BaseModel):
     owner_exists: bool
     authenticated: bool
     username: str | None = None
+    role: str | None = None
+    registration_allowed: bool = False
 
 
 class CredentialsIn(BaseModel):

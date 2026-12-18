@@ -10,6 +10,12 @@ class UserRecord:
     username: str
     password_hash: str
     created_at: datetime | None = None
+    # "admin" for the first account, "member" for everyone registered later.
+    role: str = "member"
+
+    @property
+    def is_admin(self) -> bool:
+        return self.role == "admin"
 
 
 @dataclass

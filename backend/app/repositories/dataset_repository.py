@@ -9,6 +9,7 @@ import sqlite3
 from datetime import UTC, datetime
 from pathlib import Path
 
+from app.core.context import current_owner_id, owner_scope
 from app.models.dataset import ColumnInfo, DatasetRecord
 from app.models.pipeline import CleaningPipelineRecord
 
@@ -22,7 +23,8 @@ CREATE TABLE IF NOT EXISTS datasets (
     columns_json      TEXT NOT NULL,
     created_at        TEXT NOT NULL,
     source_dataset_id  TEXT,
-    source_pipeline_id TEXT
+    source_pipeline_id TEXT,
+    owner_id           TEXT
 );
 
 CREATE TABLE IF NOT EXISTS cleaning_pipelines (
@@ -42,8 +44,8 @@ CREATE INDEX IF NOT EXISTS idx_pipelines_source
 
 _DATASET_INSERT = (
     "INSERT INTO datasets (id, original_filename, stored_filename, file_size_bytes, "
-    "row_count, columns_json, created_at, source_dataset_id, source_pipeline_id) "
-    "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)"
+    "row_count, columns_json, created_at, source_dataset_id, source_pipeline_id, owner_id) "
+    "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
 )
 
 
@@ -71,6 +73,8 @@ class DatasetRepository:
             conn.execute("ALTER TABLE datasets ADD COLUMN source_dataset_id TEXT")
         if "source_pipeline_id" not in existing:
             conn.execute("ALTER TABLE datasets ADD COLUMN source_pipeline_id TEXT")
+        if "owner_id" not in existing:
+            conn.execute("ALTER TABLE datasets ADD COLUMN owner_id TEXT")
 
     # ----------------------------------------------------------------- datasets
     @staticmethod
@@ -78,6 +82,8 @@ class DatasetRepository:
         if record.created_at is None:
             record.created_at = datetime.now(UTC)
         columns_json = json.dumps([c.to_dict() for c in record.columns])
+        if record.owner_id is None:
+            record.owner_id = current_owner_id()
         conn.execute(
             _DATASET_INSERT,
             (
@@ -90,6 +96,7 @@ class DatasetRepository:
                 record.created_at.isoformat(),
                 record.source_dataset_id,
                 record.source_pipeline_id,
+                record.owner_id,
             ),
         )
 
@@ -120,16 +127,22 @@ class DatasetRepository:
         return record, pipeline
 
     def list_all(self) -> list[DatasetRecord]:
+        scope_sql, scope_params = owner_scope()
         with self._connect() as conn:
             rows = conn.execute(
-                "SELECT * FROM datasets ORDER BY created_at DESC, id DESC"
+                "SELECT * FROM datasets WHERE 1 = 1"
+                + scope_sql
+                + " ORDER BY created_at DESC, id DESC",
+                scope_params,
             ).fetchall()
         return [self._to_record(row) for row in rows]
 
     def get(self, dataset_id: str) -> DatasetRecord | None:
+        scope_sql, scope_params = owner_scope()
         with self._connect() as conn:
             row = conn.execute(
-                "SELECT * FROM datasets WHERE id = ?", (dataset_id,)
+                "SELECT * FROM datasets WHERE id = ?" + scope_sql,
+                [dataset_id, *scope_params],
             ).fetchone()
         return self._to_record(row) if row else None
 
@@ -150,6 +163,7 @@ class DatasetRepository:
             created_at=datetime.fromisoformat(row["created_at"]),
             source_dataset_id=row["source_dataset_id"] if "source_dataset_id" in keys else None,
             source_pipeline_id=row["source_pipeline_id"] if "source_pipeline_id" in keys else None,
+            owner_id=row["owner_id"] if "owner_id" in keys else None,
         )
 
     # ---------------------------------------------------------------- pipelines

@@ -93,9 +93,9 @@ def test_message_roundtrip_with_tool_payloads(tmp_path):
     assert stored.provider == "ollama"
 
 
-def test_settings_roundtrip_persists_across_instances(tmp_path):
+def test_settings_are_per_user_and_persist_across_instances(tmp_path):
     repository = make_repository(tmp_path)
-    assert repository.get_settings() is None
+    assert repository.get_settings("user-a") is None
     repository.save_settings(
         AssistantSettingsRecord(
             provider="openai_compatible",
@@ -103,35 +103,51 @@ def test_settings_roundtrip_persists_across_instances(tmp_path):
             base_url="https://example.test/v1",
             temperature=0.3,
             max_tokens=512,
+            user_id="user-a",
         )
     )
     second = AssistantRepository(tmp_path / "assistant.db")
     second.init()
-    stored = second.get_settings()
+    stored = second.get_settings("user-a")
     assert stored.provider == "openai_compatible"
     assert stored.model == "gpt-test"
     assert stored.temperature == 0.3
     assert stored.updated_at is not None
+    # Another account does not see user-a's settings.
+    assert second.get_settings("user-b") is None
 
 
-def test_secret_store_set_get_clear_and_env_override(tmp_path, monkeypatch):
+def test_secret_store_is_per_user_and_env_overrides(tmp_path, monkeypatch):
     monkeypatch.delenv("ASSISTANT_API_KEY", raising=False)
     store = AssistantSecretStore(tmp_path / "secrets" / "assistant_secrets.json")
-    assert store.get() is None
-    store.set("sk-test-123")
-    assert store.get() == "sk-test-123"
-    assert store.source() == "file"
+    assert store.get("user-a") is None
+    store.set("user-a", "sk-test-123")
+    assert store.get("user-a") == "sk-test-123"
+    assert store.get("user-b") is None
+    assert store.source("user-a") == "file"
     payload = json.loads(store.path.read_text(encoding="utf-8"))
-    assert payload == {"api_key": "sk-test-123"}
+    assert payload == {"api_keys": {"user-a": "sk-test-123"}}
 
     monkeypatch.setenv("ASSISTANT_API_KEY", "sk-env")
-    assert store.get() == "sk-env"
-    assert store.source() == "environment"
+    assert store.get("user-a") == "sk-env"
+    assert store.source("user-b") == "environment"
     monkeypatch.delenv("ASSISTANT_API_KEY")
 
-    store.clear()
-    assert store.get() is None
+    store.clear("user-a")
+    assert store.get("user-a") is None
     assert not store.path.exists()
+
+
+def test_secret_store_reads_the_legacy_single_key(tmp_path, monkeypatch):
+    monkeypatch.delenv("ASSISTANT_API_KEY", raising=False)
+    path = tmp_path / "assistant_secrets.json"
+    path.write_text(json.dumps({"api_key": "sk-legacy"}), encoding="utf-8")
+    store = AssistantSecretStore(path)
+    assert store.get("any-user") == "sk-legacy"
+    store.set("new-user", "sk-new")
+    assert store.get("new-user") == "sk-new"
+    # The legacy key stays readable until its owner saves a new one.
+    assert store.get("other-user") == "sk-legacy"
 
 
 def test_history_messages_reframes_tool_output_as_data():

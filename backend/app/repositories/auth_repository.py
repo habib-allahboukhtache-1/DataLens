@@ -12,7 +12,8 @@ CREATE TABLE IF NOT EXISTS auth_users (
     id            TEXT PRIMARY KEY,
     username      TEXT NOT NULL UNIQUE,
     password_hash TEXT NOT NULL,
-    created_at    TEXT NOT NULL
+    created_at    TEXT NOT NULL,
+    role          TEXT NOT NULL DEFAULT 'member'
 );
 
 CREATE TABLE IF NOT EXISTS auth_sessions (
@@ -45,6 +46,7 @@ def _to_user(row: sqlite3.Row) -> UserRecord:
         username=row["username"],
         password_hash=row["password_hash"],
         created_at=_parse(row["created_at"]),
+        role=row["role"],
     )
 
 
@@ -68,6 +70,20 @@ class AuthRepository:
     def init(self) -> None:
         with self._connect() as conn:
             conn.executescript(_SCHEMA)
+            self._migrate(conn)
+
+    @staticmethod
+    def _migrate(conn: sqlite3.Connection) -> None:
+        """Add the role column to databases created before multi-user support."""
+        existing = {row["name"] for row in conn.execute("PRAGMA table_info(auth_users)")}
+        if "role" not in existing:
+            conn.execute(
+                "ALTER TABLE auth_users ADD COLUMN role TEXT NOT NULL DEFAULT 'member'"
+            )
+            conn.execute(
+                "UPDATE auth_users SET role = 'admin' WHERE id = "
+                "(SELECT id FROM auth_users ORDER BY created_at ASC LIMIT 1)"
+            )
 
     # ------------------------------------------------------------------ users
     def user_count(self) -> int:
@@ -88,15 +104,34 @@ class AuthRepository:
         return _to_user(row) if row else None
 
     def create_first_user(self, user: UserRecord) -> bool:
-        """Atomically create the owner account only when none exists yet."""
+        """Atomically create the admin account only when none exists yet."""
         now = user.created_at or datetime.now(UTC)
         with self._connect() as conn:
             cursor = conn.execute(
-                "INSERT INTO auth_users (id, username, password_hash, created_at) "
-                "SELECT ?, ?, ?, ? WHERE NOT EXISTS (SELECT 1 FROM auth_users)",
+                "INSERT INTO auth_users (id, username, password_hash, created_at, role) "
+                "SELECT ?, ?, ?, ?, 'admin' WHERE NOT EXISTS (SELECT 1 FROM auth_users)",
                 (user.id, user.username, user.password_hash, _iso(now)),
             )
         return cursor.rowcount > 0
+
+    def create_user(self, user: UserRecord) -> bool:
+        """Create a regular account; False when the username is taken."""
+        now = user.created_at or datetime.now(UTC)
+        try:
+            with self._connect() as conn:
+                conn.execute(
+                    "INSERT INTO auth_users (id, username, password_hash, created_at, role) "
+                    "VALUES (?, ?, ?, ?, ?)",
+                    (user.id, user.username, user.password_hash, _iso(now), user.role),
+                )
+        except sqlite3.IntegrityError:
+            return False
+        return True
+
+    def list_users(self) -> list[UserRecord]:
+        with self._connect() as conn:
+            rows = conn.execute("SELECT * FROM auth_users ORDER BY created_at ASC").fetchall()
+        return [_to_user(row) for row in rows]
 
     def update_password_hash(self, user_id: str, password_hash: str) -> None:
         with self._connect() as conn:

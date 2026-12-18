@@ -314,6 +314,7 @@ class CleaningService:
 
     def get_pipeline(self, pipeline_id: str) -> CleaningPipelineRecord:
         record = self._repo.get_pipeline(pipeline_id)
-        if record is None:
+        # Pipelines are owned through their source dataset.
+        if record is None or self._repo.get(record.source_dataset_id) is None:
             raise ApiError(404, "pipeline_not_found", "Cleaning pipeline not found.")
         return record

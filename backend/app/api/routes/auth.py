@@ -75,6 +75,25 @@ def setup_owner(
 
 
 @router.post(
+    "/register",
+    response_model=AuthSessionOut,
+    status_code=status.HTTP_201_CREATED,
+    summary="Create a member account (when registration is allowed)",
+)
+def register(
+    payload: SetupIn,
+    request: Request,
+    response: Response,
+    service: AuthService = Depends(get_auth_service),
+    settings: Settings = Depends(get_settings),
+) -> AuthSessionOut:
+    client_key = request.client.host if request.client else "unknown"
+    auth_status_out, token = service.register(payload, client_key)
+    _set_session_cookie(response, settings, service, token)
+    return _session_out(auth_status_out, service)
+
+
+@router.post(
     "/login",
     response_model=AuthSessionOut,
     summary="Sign in with the owner credentials",

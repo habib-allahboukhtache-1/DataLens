@@ -51,6 +51,8 @@ def test_status_before_setup_and_protected_api(secure_client):
         "owner_exists": False,
         "authenticated": False,
         "username": None,
+        "role": None,
+        "registration_allowed": True,
     }
     assert secure_client.get("/api/v1/health").status_code == 200
     blocked = secure_client.get("/api/v1/datasets")
@@ -257,6 +259,46 @@ def test_existing_data_survives_enabling_auth(tmp_path):
         listed = secure.get("/api/v1/datasets").json()
         assert [item["id"] for item in listed] == [dataset_id]
         assert secure.get(f"/api/v1/datasets/{dataset_id}").status_code == 200
+
+
+def test_registration_creates_member_accounts(secure_client):
+    # No admin yet: registration is refused until the first account exists.
+    early = secure_client.post(
+        "/api/v1/auth/register", json={"username": "member1", "password": PASSWORD}
+    )
+    assert early.status_code == 409
+    assert early.json()["code"] == "owner_required"
+
+    setup_owner(secure_client, username="admin")
+    secure_client.post("/api/v1/auth/logout")
+
+    created = secure_client.post(
+        "/api/v1/auth/register", json={"username": "member1", "password": PASSWORD}
+    )
+    assert created.status_code == 201, created.text
+    body = created.json()
+    assert body["authenticated"] is True
+    assert body["username"] == "member1"
+    assert body["role"] == "member"
+    assert secure_client.get("/api/v1/datasets").status_code == 200
+
+    duplicate = secure_client.post(
+        "/api/v1/auth/register", json={"username": "member1", "password": PASSWORD}
+    )
+    assert duplicate.status_code == 409
+    assert duplicate.json()["code"] == "username_taken"
+
+
+def test_registration_can_be_disabled(tmp_path):
+    app = create_app(make_settings(tmp_path, allow_registration=False))
+    with TestClient(app) as client:
+        setup_owner(client, username="admin")
+        client.post("/api/v1/auth/logout")
+        blocked = client.post(
+            "/api/v1/auth/register", json={"username": "member1", "password": PASSWORD}
+        )
+        assert blocked.status_code == 403
+        assert blocked.json()["code"] == "registration_disabled"
 
 
 def test_auth_disabled_mode_stays_open(client):

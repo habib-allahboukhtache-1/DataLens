@@ -9,6 +9,7 @@ from fastapi import FastAPI, Request, Response
 from fastapi.responses import JSONResponse
 
 from app.core.config import Settings
+from app.core.context import reset_current_user, set_current_user
 from app.services.auth_service import AuthService
 
 logger = logging.getLogger("datalens.request")
@@ -106,4 +107,8 @@ def install_auth_middleware(
                     },
                 )
         request.state.user = user
-        return await call_next(request)
+        token = set_current_user(user)
+        try:
+            return await call_next(request)
+        finally:
+            reset_current_user(token)

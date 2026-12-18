@@ -35,6 +35,8 @@ class Settings(BaseSettings):
     auth_session_ttl_hours: int = 168
     auth_max_login_attempts: int = 5
     auth_login_window_seconds: float = 900.0
+    # Open member registration after the first (admin) account exists.
+    allow_registration: bool = True
 
     # Data locations (relative values are resolved against BACKEND_DIR).
     data_dir: Path = BACKEND_DIR / "data"

@@ -10,6 +10,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+from app.core.context import current_owner_id, owner_scope
 from app.models.assistant import AssistantSettingsRecord, ConversationRecord, MessageRecord
 
 _SCHEMA = """
@@ -18,7 +19,8 @@ CREATE TABLE IF NOT EXISTS assistant_conversations (
     title       TEXT NOT NULL,
     dataset_id  TEXT,
     created_at  TEXT NOT NULL,
-    updated_at  TEXT NOT NULL
+    updated_at  TEXT NOT NULL,
+    owner_id    TEXT
 );
 
 CREATE TABLE IF NOT EXISTS assistant_messages (
@@ -39,7 +41,7 @@ CREATE INDEX IF NOT EXISTS idx_assistant_messages_conversation
     ON assistant_messages (conversation_id, position);
 
 CREATE TABLE IF NOT EXISTS assistant_settings (
-    id          INTEGER PRIMARY KEY CHECK (id = 1),
+    user_id     TEXT PRIMARY KEY,
     provider    TEXT NOT NULL,
     model       TEXT NOT NULL,
     base_url    TEXT,
@@ -81,22 +83,55 @@ class AssistantRepository:
     def init(self) -> None:
         with self._connect() as conn:
             conn.executescript(_SCHEMA)
+            self._migrate(conn)
+
+    @staticmethod
+    def _migrate(conn: sqlite3.Connection) -> None:
+        conversation_columns = {
+            row["name"] for row in conn.execute("PRAGMA table_info(assistant_conversations)")
+        }
+        if "owner_id" not in conversation_columns:
+            conn.execute("ALTER TABLE assistant_conversations ADD COLUMN owner_id TEXT")
+        settings_columns = {
+            row["name"] for row in conn.execute("PRAGMA table_info(assistant_settings)")
+        }
+        if "user_id" not in settings_columns:
+            # Old singleton row: move it under a "legacy" key that any user can
+            # still read until they save their own settings.
+            conn.execute("ALTER TABLE assistant_settings RENAME TO assistant_settings_legacy")
+            conn.execute(
+                "CREATE TABLE assistant_settings ("
+                "user_id TEXT PRIMARY KEY, provider TEXT NOT NULL, model TEXT NOT NULL, "
+                "base_url TEXT, temperature REAL NOT NULL, max_tokens INTEGER NOT NULL, "
+                "updated_at TEXT NOT NULL)"
+            )
+            conn.execute(
+                "INSERT INTO assistant_settings (user_id, provider, model, base_url, "
+                "temperature, max_tokens, updated_at) "
+                "SELECT 'legacy', provider, model, base_url, temperature, max_tokens, updated_at "
+                "FROM assistant_settings_legacy"
+            )
+            conn.execute("DROP TABLE assistant_settings_legacy")
 
     # ----------------------------------------------------------- conversations
     def create_conversation(self, record: ConversationRecord) -> ConversationRecord:
         now = _now()
         record.created_at = record.created_at or now
         record.updated_at = record.updated_at or now
+        if record.owner_id is None:
+            record.owner_id = current_owner_id()
         with self._connect() as conn:
             conn.execute(
-                "INSERT INTO assistant_conversations (id, title, dataset_id, created_at, updated_at) "
-                "VALUES (?, ?, ?, ?, ?)",
+                "INSERT INTO assistant_conversations "
+                "(id, title, dataset_id, created_at, updated_at, owner_id) "
+                "VALUES (?, ?, ?, ?, ?, ?)",
                 (
                     record.id,
                     record.title,
                     record.dataset_id,
                     _iso(record.created_at),
                     _iso(record.updated_at),
+                    record.owner_id,
                 ),
             )
         return record
@@ -104,10 +139,11 @@ class AssistantRepository:
     def list_conversations(
         self, limit: int = 50, offset: int = 0, dataset_id: str | None = None
     ) -> list[ConversationRecord]:
-        query = "SELECT * FROM assistant_conversations"
-        params: list[Any] = []
+        scope_sql, scope_params = owner_scope()
+        query = "SELECT * FROM assistant_conversations WHERE 1 = 1" + scope_sql
+        params: list[Any] = list(scope_params)
         if dataset_id is not None:
-            query += " WHERE dataset_id = ?"
+            query += " AND dataset_id = ?"
             params.append(dataset_id)
         query += " ORDER BY updated_at DESC, id DESC LIMIT ? OFFSET ?"
         params.extend([limit, offset])
@@ -116,9 +152,11 @@ class AssistantRepository:
         return [self._conversation(row) for row in rows]
 
     def get_conversation(self, conversation_id: str) -> ConversationRecord | None:
+        scope_sql, scope_params = owner_scope()
         with self._connect() as conn:
             row = conn.execute(
-                "SELECT * FROM assistant_conversations WHERE id = ?", (conversation_id,)
+                "SELECT * FROM assistant_conversations WHERE id = ?" + scope_sql,
+                [conversation_id, *scope_params],
             ).fetchone()
         return self._conversation(row) if row else None
 
@@ -221,12 +259,15 @@ class AssistantRepository:
         return int(row[0])
 
     # ---------------------------------------------------------------- settings
-    def get_settings(self) -> AssistantSettingsRecord | None:
+    def get_settings(self, user_id: str) -> AssistantSettingsRecord | None:
         with self._connect() as conn:
-            row = conn.execute("SELECT * FROM assistant_settings WHERE id = 1").fetchone()
+            row = conn.execute(
+                "SELECT * FROM assistant_settings WHERE user_id = ?", (user_id,)
+            ).fetchone()
         if row is None:
             return None
         return AssistantSettingsRecord(
+            user_id=row["user_id"],
             provider=row["provider"],
             model=row["model"],
             base_url=row["base_url"],
@@ -239,13 +280,14 @@ class AssistantRepository:
         record.updated_at = _now()
         with self._connect() as conn:
             conn.execute(
-                "INSERT INTO assistant_settings (id, provider, model, base_url, temperature, "
-                "max_tokens, updated_at) VALUES (1, ?, ?, ?, ?, ?, ?) "
-                "ON CONFLICT(id) DO UPDATE SET provider = excluded.provider, "
+                "INSERT INTO assistant_settings (user_id, provider, model, base_url, "
+                "temperature, max_tokens, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?) "
+                "ON CONFLICT(user_id) DO UPDATE SET provider = excluded.provider, "
                 "model = excluded.model, base_url = excluded.base_url, "
                 "temperature = excluded.temperature, max_tokens = excluded.max_tokens, "
                 "updated_at = excluded.updated_at",
                 (
+                    record.user_id,
                     record.provider,
                     record.model,
                     record.base_url,
@@ -265,6 +307,7 @@ class AssistantRepository:
             dataset_id=row["dataset_id"],
             created_at=_parse(row["created_at"]),
             updated_at=_parse(row["updated_at"]),
+            owner_id=row["owner_id"],
         )
 
     @staticmethod

@@ -1,14 +1,15 @@
-"""Server-side storage for the assistant provider API key.
+"""Server-side storage for assistant provider API keys, one per account.
 
-The key is never stored in the database, never returned by the API and never
-logged. Resolution order:
+Keys are never stored in the database, returned by the API or logged.
+Resolution order for a user:
 
-1. ``ASSISTANT_API_KEY`` environment variable (nothing is written to disk),
-2. the secrets file (git-ignored, best-effort ``0600`` permissions, atomic
-   writes).
+1. ``ASSISTANT_API_KEY`` environment variable (global override, nothing on disk),
+2. that user's entry in the secrets file,
+3. a ``legacy`` entry written before multi-user support.
 
-Windows ignores POSIX permission bits, so the file protection there relies on
-the user profile directory ACLs; this is documented rather than overstated.
+The secrets file is git-ignored, written atomically with best-effort ``0600``
+permissions. Windows ignores POSIX permission bits, so protection there relies
+on the user profile ACLs; this is documented rather than overstated.
 """
 
 import json
@@ -29,35 +30,42 @@ class AssistantSecretStore:
     def path(self) -> Path:
         return self._path
 
-    def _read_file(self) -> str | None:
+    def _read_file(self) -> dict[str, str]:
         if not self._path.is_file():
-            return None
+            return {}
         try:
             payload = json.loads(self._path.read_text(encoding="utf-8"))
         except (OSError, ValueError):
             logger.warning("The assistant secrets file is unreadable; ignoring it.")
-            return None
-        value = payload.get("api_key") if isinstance(payload, dict) else None
-        return str(value) if value else None
+            return {}
+        if not isinstance(payload, dict):
+            return {}
+        keys = payload.get("api_keys")
+        if isinstance(keys, dict):
+            return {str(name): str(value) for name, value in keys.items() if value}
+        legacy = payload.get("api_key")
+        return {"legacy": str(legacy)} if legacy else {}
 
-    def get(self) -> str | None:
-        """Return the configured key (environment first, then the file)."""
+    def get(self, user_id: str) -> str | None:
         from_env = os.environ.get(ENV_VAR)
         if from_env and from_env.strip():
             return from_env.strip()
-        return self._read_file()
+        keys = self._read_file()
+        return keys.get(user_id) or keys.get("legacy")
 
-    def source(self) -> str | None:
+    def source(self, user_id: str) -> str | None:
         if os.environ.get(ENV_VAR, "").strip():
             return "environment"
-        return "file" if self._read_file() else None
+        keys = self._read_file()
+        if keys.get(user_id) or keys.get("legacy"):
+            return "file"
+        return None
 
-    def set(self, api_key: str) -> None:
-        """Persist the key atomically with best-effort restricted permissions."""
+    def _write(self, keys: dict[str, str]) -> None:
         self._path.parent.mkdir(parents=True, exist_ok=True)
         temp = self._path.with_name(f".{self._path.name}.tmp")
         try:
-            temp.write_text(json.dumps({"api_key": api_key}), encoding="utf-8")
+            temp.write_text(json.dumps({"api_keys": keys}), encoding="utf-8")
             try:
                 os.chmod(temp, 0o600)
             except OSError:  # pragma: no cover - platform dependent
@@ -70,7 +78,21 @@ class AssistantSecretStore:
                 except OSError:  # pragma: no cover - defensive
                     pass
 
-    def clear(self) -> None:
+    def set(self, user_id: str, api_key: str) -> None:
+        keys = self._read_file()
+        keys[user_id] = api_key
+        self._write(keys)
+
+    def clear(self, user_id: str) -> None:
+        keys = self._read_file()
+        changed = keys.pop(user_id, None) is not None
+        if changed:
+            if keys:
+                self._write(keys)
+            else:
+                self.clear_all()
+
+    def clear_all(self) -> None:
         try:
             if self._path.exists():
                 self._path.unlink()

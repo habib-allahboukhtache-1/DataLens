@@ -94,6 +94,8 @@ class AuthService:
             owner_exists=self._repo.user_count() > 0,
             authenticated=user is not None,
             username=user.username if user is not None else None,
+            role=user.role if user is not None else None,
+            registration_allowed=self._settings.allow_registration,
         )
 
     # ---------------------------------------------------------------- sessions
@@ -158,6 +160,46 @@ class AuthService:
                 409, "owner_exists", "The owner account already exists; sign in instead."
             )
         logger.info("Owner account %s created", username)
+        token = self._create_session(user.id)
+        return self.status(token), token
+
+    # -------------------------------------------------------------- registration
+    def register(self, payload: SetupIn, client_key: str) -> tuple[AuthStatusOut, str]:
+        """Create a regular member account (when registration is allowed)."""
+        if not self._settings.allow_registration:
+            raise ApiError(
+                403, "registration_disabled", "New accounts are disabled on this deployment."
+            )
+        if self._repo.user_count() == 0:
+            raise ApiError(
+                409,
+                "owner_required",
+                "Create the first (admin) account before registering members.",
+            )
+        limiter_key = f"register:{client_key}"
+        retry_after = self._limiter.retry_after(limiter_key)
+        if retry_after is not None:
+            raise ApiError(
+                429,
+                "registration_rate_limited",
+                f"Too many accounts created recently. Try again in {int(retry_after) + 1} seconds.",
+            )
+        username = _validate_username(payload.username)
+        try:
+            validate_password_strength(payload.password, username)
+        except ValueError as exc:
+            raise ApiError(422, "weak_password", str(exc)) from exc
+        user = UserRecord(
+            id=str(uuid.uuid4()),
+            username=username,
+            password_hash=hash_password(payload.password),
+            created_at=datetime.now(UTC),
+            role="member",
+        )
+        if not self._repo.create_user(user):
+            raise ApiError(409, "username_taken", "That username is already in use.")
+        self._limiter.record_failure(limiter_key)
+        logger.info("Member account %s registered", username)
         token = self._create_session(user.id)
         return self.status(token), token
 

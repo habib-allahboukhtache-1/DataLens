@@ -39,6 +39,8 @@ class MLExperimentRecord:
     completed_at: datetime | None = None
     # Requested compute preference ("auto" | "cpu" | "gpu").
     compute_backend: str = "auto"
+    # Account that owns this experiment (NULL for pre-multi-user data).
+    owner_id: str | None = None
 
 
 @dataclass

@@ -13,6 +13,7 @@ from collections.abc import Callable, Iterator
 from typing import Any
 
 from app.core.config import Settings
+from app.core.context import current_owner_id
 from app.core.errors import ApiError
 from app.engines.assistant.context.context_builder import ContextBuilder
 from app.engines.assistant.conversations.schemas import history_messages, sse_event
@@ -89,14 +90,23 @@ class AssistantService:
         self._provider_factory = provider_factory
 
     # ------------------------------------------------------------------ config
+    def _user_id(self) -> str:
+        """Owner of the current request; 'local' when auth is disabled."""
+        return current_owner_id() or "local"
+
     def _stored_settings(self) -> AssistantSettingsRecord:
-        stored = self._repo.get_settings()
+        user_id = self._user_id()
+        stored = self._repo.get_settings(user_id)
+        if stored is None:
+            # Fall back to settings saved before multi-user support.
+            stored = self._repo.get_settings("legacy")
         if stored is not None:
             return stored
         return AssistantSettingsRecord(
             provider=self._settings.assistant_default_provider,
             model=self._settings.assistant_default_model,
             base_url=self._settings.assistant_default_base_url,
+            user_id=user_id,
         )
 
     def _provider_config(
@@ -111,7 +121,7 @@ class AssistantService:
     ) -> ProviderConfig:
         stored = self._stored_settings()
         resolved_provider = provider or stored.provider
-        key = api_key if api_key is not None else self._secrets.get()
+        key = api_key if api_key is not None else self._secrets.get(self._user_id())
         resolved_base_url = self._validated_base_url(
             base_url if base_url is not None else stored.base_url
         )
@@ -142,7 +152,7 @@ class AssistantService:
 
     def get_settings(self) -> AssistantSettingsOut:
         stored = self._stored_settings()
-        key = self._secrets.get()
+        key = self._secrets.get(self._user_id())
         return AssistantSettingsOut(
             provider=stored.provider,
             model=stored.model,
@@ -150,7 +160,7 @@ class AssistantService:
             temperature=stored.temperature,
             max_tokens=stored.max_tokens,
             api_key_configured=bool(key),
-            api_key_source=self._secrets.source(),
+            api_key_source=self._secrets.source(self._user_id()),
             configured=bool(stored.model.strip())
             and (stored.provider == "ollama" or bool(key)),
             updated_at=stored.updated_at,
@@ -175,12 +185,13 @@ class AssistantService:
             stored.temperature = payload.temperature
         if payload.max_tokens is not None:
             stored.max_tokens = payload.max_tokens
+        stored.user_id = self._user_id()
         self._repo.save_settings(stored)
         if payload.api_key is not None:
             if payload.api_key.strip():
-                self._secrets.set(payload.api_key.strip())
+                self._secrets.set(self._user_id(), payload.api_key.strip())
             else:
-                self._secrets.clear()
+                self._secrets.clear(self._user_id())
         return self.get_settings()
 
     def test_provider(self, payload: ProviderTestRequest) -> ProviderTestResult:

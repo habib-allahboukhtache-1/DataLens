@@ -11,6 +11,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+from app.core.context import current_owner_id, owner_scope
 from app.models.ml import MLExperimentRecord, MLModelRecord
 
 _SCHEMA = """
@@ -32,7 +33,8 @@ CREATE TABLE IF NOT EXISTS ml_experiments (
     created_at             TEXT NOT NULL,
     started_at             TEXT,
     completed_at           TEXT,
-    compute_backend        TEXT NOT NULL DEFAULT 'auto'
+    compute_backend        TEXT NOT NULL DEFAULT 'auto',
+    owner_id               TEXT
 );
 
 CREATE TABLE IF NOT EXISTS ml_models (
@@ -138,6 +140,8 @@ class MLRepository:
         model_columns = {row["name"] for row in conn.execute("PRAGMA table_info(ml_models)")}
         if "compute_backend" not in model_columns:
             conn.execute("ALTER TABLE ml_models ADD COLUMN compute_backend TEXT")
+        if "owner_id" not in experiment_columns:
+            conn.execute("ALTER TABLE ml_experiments ADD COLUMN owner_id TEXT")
 
     # ------------------------------------------------------------ experiments
     def create_experiment(
@@ -147,13 +151,16 @@ class MLRepository:
         now = _now()
         if experiment.created_at is None:
             experiment.created_at = now
+        if experiment.owner_id is None:
+            experiment.owner_id = current_owner_id()
         with self._connect() as conn:
             conn.execute(
                 "INSERT INTO ml_experiments (id, name, dataset_id, task_type, target_column, "
                 "feature_columns_json, split_config_json, preprocessing_config_json, "
                 "algorithms_json, split_summary_json, numeric_columns_json, "
                 "categorical_columns_json, status, error, created_at, started_at, "
-                "completed_at, compute_backend) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                "completed_at, compute_backend, owner_id) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 (
                     experiment.id,
                     experiment.name,
@@ -179,6 +186,7 @@ class MLRepository:
                     _iso(experiment.started_at),
                     _iso(experiment.completed_at),
                     experiment.compute_backend,
+                    experiment.owner_id,
                 ),
             )
             for position, model in enumerate(models):
@@ -202,16 +210,22 @@ class MLRepository:
         return experiment
 
     def list_experiments(self) -> list[MLExperimentRecord]:
+        scope_sql, scope_params = owner_scope()
         with self._connect() as conn:
             rows = conn.execute(
-                "SELECT * FROM ml_experiments ORDER BY created_at DESC, id DESC"
+                "SELECT * FROM ml_experiments WHERE 1 = 1"
+                + scope_sql
+                + " ORDER BY created_at DESC, id DESC",
+                scope_params,
             ).fetchall()
         return [self._to_experiment(row) for row in rows]
 
     def get_experiment(self, experiment_id: str) -> MLExperimentRecord | None:
+        scope_sql, scope_params = owner_scope()
         with self._connect() as conn:
             row = conn.execute(
-                "SELECT * FROM ml_experiments WHERE id = ?", (experiment_id,)
+                "SELECT * FROM ml_experiments WHERE id = ?" + scope_sql,
+                [experiment_id, *scope_params],
             ).fetchone()
         return self._to_experiment(row) if row else None
 
@@ -271,6 +285,7 @@ class MLRepository:
             started_at=_parse_dt(row["started_at"]),
             completed_at=_parse_dt(row["completed_at"]),
             compute_backend=row["compute_backend"] or "auto",
+            owner_id=row["owner_id"],
         )
 
     # ----------------------------------------------------------------- models
