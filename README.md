@@ -31,6 +31,11 @@ full-stack application:
   operations (which are only ever *preloaded* into the Cleaning Studio for
   review), and never modifies data on its own. See
   [docs/assistant-plan.md](docs/assistant-plan.md).
+- **Owner authentication** — a single-user owner account with Argon2id
+  password hashing, server-side sessions in HttpOnly cookies, login rate
+  limiting and CSRF origin checks. The first visit creates the account; an
+  explicit `AUTH_REQUIRED=false` remains available for local development. See
+  [docs/security.md](docs/security.md).
 
 ## Stack
 
@@ -46,6 +51,14 @@ used because they have no Windows wheels. The AI Assistant talks to external or
 local LLM providers over plain HTTP (`httpx`) - no vendor SDKs and no paid API
 requirement when a local Ollama server is available. The ML Laboratory trains
 classical estimators only (no deep learning).
+
+## Screenshots
+
+The UI follows the "Scientific Workspace · Premium Light" design system:
+datasets and profiling, the Cleaning Studio, the ML Laboratory results
+dashboard, compute settings/benchmarks and the streaming AI Assistant with tool
+activity. Add your own captures under `docs/screenshots/` - the repository ships
+no fabricated mockups, only the real application.
 
 ## Prerequisites
 
@@ -79,7 +92,8 @@ copy .env.example .env.local   # NEXT_PUBLIC_API_BASE_URL=http://127.0.0.1:8000
 npm run dev
 ```
 
-App: <http://localhost:3000>
+App: <http://localhost:3000> - the first visit asks you to create the owner
+account (no default credentials exist).
 
 ### Verify the flow
 
@@ -158,6 +172,31 @@ App: <http://localhost:3000>
    app; only chat needs one. API keys are stored server-side and never
    returned to the browser.
 
+## Docker
+
+```powershell
+docker compose up --build -d
+# http://localhost:3000 → create the owner account
+docker compose down        # keeps the dataworkbench-data volume
+```
+
+Two services (Next.js frontend with an `/api` proxy, FastAPI backend) plus the
+persistent `dataworkbench-data` volume for the SQLite database, datasets, ML
+artifacts, assistant secrets and the disposable Parquet cache. Rebuilding
+images or recreating containers never erases user data. Full instructions,
+environment reference, HTTPS, backups and rollback live in
+[docs/deployment.md](docs/deployment.md).
+
+## Documentation
+
+- [docs/architecture.md](docs/architecture.md) - system, engine and storage design
+- [docs/security.md](docs/security.md) - authentication, secrets, API and AI security
+- [docs/deployment.md](docs/deployment.md) - production setup, Docker, backups
+- [docs/testing.md](docs/testing.md) - test commands, suites and CI behavior
+- [docs/gpu-setup.md](docs/gpu-setup.md) / [docs/benchmarks.md](docs/benchmarks.md) - GPU stack and measured results
+- [docs/assistant-plan.md](docs/assistant-plan.md) - AI assistant design
+- [docs/performance-audit.md](docs/performance-audit.md) / [docs/production-audit.md](docs/production-audit.md) - phase audits
+
 ## Configuration
 
 Copy the `.env.example` files (never commit a real `.env`):
@@ -213,10 +252,15 @@ python -m pytest -q
 ruff check app tests
 
 # Frontend (from frontend/)
+npm run test      # Vitest + Testing Library
 npm run typecheck
 npm run lint
 npm run build
 ```
+
+GitHub Actions runs the backend (ruff + pytest) and frontend (typecheck, lint,
+tests, build) jobs on every push and pull request; GPU tests skip automatically
+on CI runners without a GPU.
 
 The backend test suite (306 tests) covers storage/preview/profiling, every
 cleaning transformation (deterministic numeric/count assertions), operation
