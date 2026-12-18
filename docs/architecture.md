@@ -281,7 +281,12 @@ SQLite tables (created/migrated on startup in `DatasetRepository.init`):
   (status metadata, metric labels/formatting, preprocessing summaries,
   fallback metric specs), ECharts option builders (comparison, duration,
   confusion heatmap, error distributions) and wizard state (defaults from the
-  catalog, payload builder, prerequisite checks, step definitions).
+  catalog, payload builder, compute backend, prerequisite checks, step
+  definitions).
+- `src/lib/compute.ts` / `compute-charts.ts` + `src/lib/api/compute.ts` /
+  `src/lib/hooks/use-compute.ts` — compute types, TanStack Query hooks
+  (capabilities, settings, benchmark suites/history/run), backend labels and
+  the benchmark median chart builder.
 - `src/components/ui/` — shadcn-style primitives (Button, Card, Badge, Input, Skeleton).
 - `src/components/layout/` — AppShell, Sidebar (Overview, Datasets, Analysis,
   Cleaning, ML Lab; Settings marked Soon), Topbar breadcrumbs (including ML
@@ -329,17 +334,21 @@ SQLite tables (created/migrated on startup in `DatasetRepository.init`):
   - `experiment/results-workspace.tsx` tablist and shared succeeded-model
     selector, `experiment/experiment-workspace.tsx` status polling and cache
     invalidation on terminal states.
+- `src/components/compute/` — `compute-settings.tsx` (device cards, backend
+  selector with disabled GPU when unavailable, CPU fallback toggle, acceleration
+  backends), `benchmarks-dashboard.tsx` (suites, run controls, history) and
+  `benchmark-detail.tsx` (real medians/IQR/speedups, chart and trial table).
 - `src/app/` — routes: `/` (Overview), `/datasets`, `/datasets/new`,
   `/datasets/[id]` (Clean dataset, Train ML model, Download CSV, provenance
   banner), `/datasets/[id]/cleaning` (Cleaning Studio workspace), `/analysis`,
   `/datasets/[id]/analysis`, `/cleaning` (dataset picker), `/ml` (ML
   Laboratory landing), `/ml/new` (experiment wizard, optional `?dataset=`),
-  `/ml/experiments/[id]` (execution + results dashboard).
+  `/ml/experiments/[id]` (execution + results dashboard), `/settings` (compute
+  configuration), `/benchmarks` (benchmark dashboard).
 
 Design tokens ("Scientific Workspace · Premium Light") live in
-`src/app/globals.css` as Tailwind v4 `@theme` variables. Only Settings remains
-a disabled placeholder with a "Soon" badge — there are no placeholder pages or
-fake functionality.
+`src/app/globals.css` as Tailwind v4 `@theme` variables. Every sidebar module
+is now implemented — there are no placeholder pages or fake functionality.
 
 ## API (versioned)
 
@@ -372,6 +381,13 @@ fake functionality.
 | `GET /api/v1/ml/experiments/{experiment_id}/predictions?model_id&page&page_size&only_incorrect` | Paginated test predictions (`422` invalid page size, `409` artifact unavailable) |
 | `GET /api/v1/ml/experiments/{experiment_id}/models/{model_id}` | Model detail incl. artifact availability |
 | `POST /api/v1/ml/experiments/{experiment_id}/models/{model_id}/predict` | Saved-model inference (`422` invalid rows, `409` model not ready) |
+| `GET /api/v1/compute/capabilities?refresh` | CPU/GPU devices + acceleration backends |
+| `GET /api/v1/compute/settings` | Compute preference and effective backend |
+| `PUT /api/v1/compute/settings` | Update preference + CPU fallback (`422` invalid value) |
+| `GET /api/v1/compute/benchmark-suites` | Available benchmark suites |
+| `GET /api/v1/compute/benchmarks?limit` | Persisted benchmark runs |
+| `POST /api/v1/compute/benchmarks/run` | Execute a suite → 201 (`400` unknown suite) |
+| `GET /api/v1/compute/benchmarks/{benchmark_id}` | One run with full results (`404` unknown) |
 
 Errors: `{"detail": "...", "code": "..."}` with proper HTTP statuses
 (400 / 404 / 409 / 413 / 415 / 422 / 500). FastAPI request-schema validation
