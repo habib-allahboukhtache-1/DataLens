@@ -37,6 +37,35 @@ def install_request_id_middleware(app: FastAPI) -> None:
         return response
 
 
+def install_body_limit_middleware(app: FastAPI, settings: Settings) -> None:
+    """Reject oversized JSON bodies before they are read into memory.
+
+    Multipart uploads are exempt: the upload service enforces its own cap while
+    streaming to disk.
+    """
+
+    @app.middleware("http")
+    async def body_limit_middleware(request: Request, call_next: _Next) -> Response:
+        if request.method in ("POST", "PUT", "PATCH"):
+            content_type = request.headers.get("content-type", "")
+            if content_type.startswith("application/json"):
+                raw_length = request.headers.get("content-length")
+                if raw_length:
+                    try:
+                        length = int(raw_length)
+                    except ValueError:
+                        length = 0
+                    if length > settings.max_json_body_bytes:
+                        return JSONResponse(
+                            status_code=413,
+                            content={
+                                "detail": "Request body is too large.",
+                                "code": "request_too_large",
+                            },
+                        )
+        return await call_next(request)
+
+
 def install_auth_middleware(
     app: FastAPI, settings: Settings, auth_service: AuthService
 ) -> None:

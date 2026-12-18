@@ -28,6 +28,7 @@ from app.engines.assistant.llm.schemas import (
     ProviderConfig,
     ProviderInfo,
 )
+from app.engines.assistant.llm.urls import ProviderUrlError, validate_provider_base_url
 from app.engines.assistant.orchestrator import AssistantTurn, Orchestrator
 from app.engines.assistant.safety.validators import clean_message
 from app.engines.assistant.tools.tool_registry import ToolContext, ToolExecution, ToolRegistry
@@ -111,15 +112,27 @@ class AssistantService:
         stored = self._stored_settings()
         resolved_provider = provider or stored.provider
         key = api_key if api_key is not None else self._secrets.get()
+        resolved_base_url = self._validated_base_url(
+            base_url if base_url is not None else stored.base_url
+        )
         return ProviderConfig(
             provider=resolved_provider,  # type: ignore[arg-type]
             model=model if model is not None else stored.model,
-            base_url=base_url if base_url is not None else stored.base_url,
+            base_url=resolved_base_url,
             api_key=None if resolved_provider == "ollama" else key,
             temperature=temperature if temperature is not None else stored.temperature,
             max_tokens=max_tokens if max_tokens is not None else stored.max_tokens,
             timeout_seconds=self._settings.assistant_timeout_seconds,
         )
+
+    def _validated_base_url(self, url: str | None) -> str | None:
+        try:
+            return validate_provider_base_url(
+                url,
+                allow_private=self._settings.assistant_allow_private_provider_urls,
+            )
+        except ProviderUrlError as exc:
+            raise ApiError(422, "invalid_provider_url", str(exc)) from exc
 
     def _build_provider(self, config: ProviderConfig) -> LLMProvider:
         return self._provider_factory(config)
@@ -157,7 +170,7 @@ class AssistantService:
             stored.model = payload.model.strip()
         # Distinguish "not provided" from an explicit null (clear the URL).
         if "base_url" in payload.model_fields_set:
-            stored.base_url = (payload.base_url or "").strip() or None
+            stored.base_url = self._validated_base_url(payload.base_url)
         if payload.temperature is not None:
             stored.temperature = payload.temperature
         if payload.max_tokens is not None:

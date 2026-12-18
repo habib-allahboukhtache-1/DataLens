@@ -8,10 +8,19 @@ from pydantic import BaseModel, Field
 from app.models.dataset import DatasetRecord
 
 
+class HealthCheckOut(BaseModel):
+    """One health component; ``required=False`` never degrades the app status."""
+
+    status: str
+    detail: str | None = None
+    required: bool = True
+
+
 class HealthOut(BaseModel):
     status: str
     version: str
     timestamp: datetime
+    checks: dict[str, HealthCheckOut] = Field(default_factory=dict)
 
 
 class ColumnOut(BaseModel):

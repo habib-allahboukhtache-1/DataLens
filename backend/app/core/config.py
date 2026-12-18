@@ -82,6 +82,12 @@ class Settings(BaseSettings):
     assistant_context_max_chars: int = 12000
     assistant_history_limit: int = 20
     assistant_secrets_path: Path = BACKEND_DIR / "data" / "assistant_secrets.json"
+    # Allow loopback/private provider URLs (needed for a local Ollama server).
+    assistant_allow_private_provider_urls: bool = True
+    # Reject JSON request bodies above this size (uploads have their own cap).
+    max_json_body_bytes: int = 2 * 1024 * 1024
+    # Comma-separated Host header allow-list ("*" in development).
+    trusted_hosts: str = "*"
 
     # ML Laboratory limits (CPU only).
     ml_artifacts_dir: Path = BACKEND_DIR / "storage" / "ml_artifacts"
@@ -104,6 +110,10 @@ class Settings(BaseSettings):
     @property
     def cors_origin_list(self) -> list[str]:
         return [origin.strip() for origin in self.cors_origins.split(",") if origin.strip()]
+
+    @property
+    def trusted_host_list(self) -> list[str]:
+        return [host.strip() for host in self.trusted_hosts.split(",") if host.strip()] or ["*"]
 
 
 @lru_cache

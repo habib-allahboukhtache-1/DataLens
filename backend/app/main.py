@@ -10,8 +10,13 @@ from pathlib import Path
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from app.api.middleware import install_auth_middleware, install_request_id_middleware
+from app.api.middleware import (
+    install_auth_middleware,
+    install_body_limit_middleware,
+    install_request_id_middleware,
+)
 from app.api.router import api_router
 from app.core.config import Settings
 from app.core.errors import register_error_handlers
@@ -133,6 +138,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     # Middleware order: CORS must stay outermost so preflight and error
     # responses keep their CORS headers.
     install_auth_middleware(app, settings, auth_service)
+    install_body_limit_middleware(app, settings)
     install_request_id_middleware(app)
     app.add_middleware(
         CORSMiddleware,
@@ -141,6 +147,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         allow_methods=["*"],
         allow_headers=["*"],
     )
+    app.add_middleware(TrustedHostMiddleware, allowed_hosts=settings.trusted_host_list)
     register_error_handlers(app)
     app.include_router(api_router)
     return app
