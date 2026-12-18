@@ -76,6 +76,7 @@ def get_experiment_results(args: _ResultsArgs, context: ToolContext) -> dict:
         comparison.append(
             {
                 "rank": row.rank,
+                "model_id": row.model_id,
                 "model": row.display_name,
                 "algorithm": row.algorithm,
                 "status": row.status,
