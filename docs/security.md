@@ -1,8 +1,11 @@
 # Security
 
-DataLens is a **single-user** workspace. It is not multi-tenant: there is
-one owner account and every authenticated session sees the same data. This is
-a deliberate V1 scope, documented here rather than implied.
+DataLens runs as a single backend instance with **multiple accounts**: one
+admin (created first) and members registered afterwards. Every account only
+sees its own datasets, cleaning pipelines, ML experiments, conversations and
+assistant settings; there are no shared workspaces or permission grants
+between users. This is a single-instance, small-team model - not a hardened
+multi-tenant SaaS - and is documented here rather than implied.
 
 ## Authentication
 
