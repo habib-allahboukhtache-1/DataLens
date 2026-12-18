@@ -7,9 +7,11 @@ import type { ExperimentDetail, ExperimentStatus, ModelOut, ModelStatusOut } fro
 import { formatDurationMs, isTerminalExperimentStatus } from "@/lib/ml";
 import { cn, formatInt } from "@/lib/utils";
 
-import { StatusBadge } from "../status-badge";
+import { ComputeBadge, StatusBadge } from "../status-badge";
 
-type Slot = Pick<ModelOut, "model_id" | "display_name" | "status" | "duration_ms" | "error"> | ModelStatusOut;
+type Slot =
+  | Pick<ModelOut, "model_id" | "display_name" | "status" | "duration_ms" | "error" | "compute_backend">
+  | ModelStatusOut;
 
 function ModelSlots({ slots }: { slots: Slot[] }) {
   return (
@@ -27,6 +29,7 @@ function ModelSlots({ slots }: { slots: Slot[] }) {
               {formatDurationMs(slot.duration_ms)}
             </span>
           ) : null}
+          <ComputeBadge backend={slot.compute_backend} />
           <StatusBadge status={slot.status} />
           {slot.error ? (
             <p className="w-full basis-full rounded-sm bg-error/5 px-2 py-1.5 text-xs leading-relaxed text-error">

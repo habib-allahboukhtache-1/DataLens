@@ -6,6 +6,7 @@ import * as React from "react";
 
 import { Button } from "@/components/ui/button";
 import type { ExperimentDetail } from "@/lib/api/ml";
+import { BACKEND_LABELS } from "@/lib/compute";
 import { formatTimestamp, runActionLabel } from "@/lib/ml";
 
 import { StatusBadge, TaskBadge } from "../status-badge";
@@ -85,6 +86,13 @@ export function ExperimentHeader({
       }`,
     },
     { label: "Models", value: `${experiment.model_count} configured` },
+    {
+      label: "Compute",
+      value:
+        BACKEND_LABELS[
+          (experiment.compute_backend as keyof typeof BACKEND_LABELS) ?? "auto"
+        ] ?? experiment.compute_backend,
+    },
     { label: "Created", value: formatTimestamp(experiment.created_at) },
     {
       label: "Completed",

@@ -15,7 +15,7 @@ import {
 } from "@/lib/ml";
 import { formatInt } from "@/lib/utils";
 
-import { StatusBadge } from "../status-badge";
+import { ComputeBadge, StatusBadge } from "../status-badge";
 import { SavedPredictionForm } from "./saved-prediction-form";
 
 export function ModelDetailsPanel({
@@ -86,6 +86,7 @@ export function ModelDetailsPanel({
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
+            <ComputeBadge backend={detail.compute_backend} />
             <StatusBadge status={detail.status} />
             {detail.status === "succeeded" ? (
               detail.artifact_available ? (

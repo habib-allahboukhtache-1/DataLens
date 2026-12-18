@@ -280,6 +280,7 @@ export interface ComparisonRow {
   train_rows: number | null;
   test_rows: number | null;
   error: string | null;
+  compute_backend: string | null;
 }
 
 export interface ExperimentResults {

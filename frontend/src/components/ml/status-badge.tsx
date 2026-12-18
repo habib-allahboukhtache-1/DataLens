@@ -3,8 +3,10 @@ import {
   CheckCircle2,
   CircleDot,
   Clock3,
+  Cpu,
   Loader2,
   XCircle,
+  Zap,
 } from "lucide-react";
 
 import type { TaskType } from "@/lib/api/ml";
@@ -56,6 +58,33 @@ export function StatusBadge({
     >
       <StatusIcon status={status} tone={meta.tone} />
       {label ?? meta.label}
+    </span>
+  );
+}
+
+/** Backend that actually executed a model ("CPU" or "GPU"), once known. */
+export function ComputeBadge({
+  backend,
+  className,
+}: {
+  backend: string | null | undefined;
+  className?: string;
+}) {
+  if (!backend) return null;
+  const gpu = backend === "gpu";
+  return (
+    <span
+      className={cn(
+        "inline-flex shrink-0 items-center gap-1 rounded-sm border px-1.5 py-0.5 text-[10px] font-medium leading-tight",
+        gpu
+          ? "border-primary/20 bg-accent-soft text-primary"
+          : "border-border bg-muted text-muted-foreground",
+        className,
+      )}
+      title={gpu ? "Trained on the GPU (CUDA)" : "Trained on the CPU"}
+    >
+      {gpu ? <Zap className="size-3" aria-hidden /> : <Cpu className="size-3" aria-hidden />}
+      {gpu ? "GPU" : "CPU"}
     </span>
   );
 }

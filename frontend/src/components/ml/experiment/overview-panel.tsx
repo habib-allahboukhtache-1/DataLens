@@ -22,7 +22,7 @@ import {
 } from "@/lib/ml";
 import { formatInt } from "@/lib/utils";
 
-import { StatusBadge } from "../status-badge";
+import { ComputeBadge, StatusBadge } from "../status-badge";
 
 export function OverviewPanel({
   experiment,
@@ -267,6 +267,7 @@ export function OverviewPanel({
                       {primaryLabel} · {formatDurationMs(model.duration_ms)}
                     </p>
                   </div>
+                  <ComputeBadge backend={model.compute_backend} />
                   <StatusBadge status={model.status} />
                 </li>
               );

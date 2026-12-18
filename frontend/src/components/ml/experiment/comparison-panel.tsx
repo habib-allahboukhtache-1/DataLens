@@ -15,7 +15,7 @@ import {
 import { comparisonBarOption, durationBarOption } from "@/lib/ml-charts";
 import { cn, formatInt } from "@/lib/utils";
 
-import { StatusBadge } from "../status-badge";
+import { ComputeBadge, StatusBadge } from "../status-badge";
 
 export function ComparisonPanel({
   results,
@@ -235,7 +235,10 @@ export function ComparisonPanel({
                         )}
                       </td>
                       <td className="px-3 py-2.5">
-                        <StatusBadge status={row.status} />
+                        <span className="flex flex-wrap items-center gap-1.5">
+                          <StatusBadge status={row.status} />
+                          <ComputeBadge backend={row.compute_backend} />
+                        </span>
                       </td>
                       {metricSpecs.map((spec) => (
                         <td
