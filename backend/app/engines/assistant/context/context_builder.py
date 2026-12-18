@@ -77,7 +77,7 @@ class ContextBuilder:
                 )
             except ApiError as exc:
                 notes.append(f"The active dataset {dataset_id} is unavailable: {exc.message}")
-            except Exception as exc:
+            except Exception as exc:  # noqa: BLE001 - context assembly must degrade, not crash
                 notes.append(
                     f"The active dataset {dataset_id} could not be loaded "
                     f"({exc.__class__.__name__})."
@@ -96,7 +96,7 @@ class ContextBuilder:
                         "No ML experiments are stored"
                         + (" for this dataset." if dataset_id else ".")
                     )
-            except Exception as exc:
+            except Exception as exc:  # noqa: BLE001 - context assembly must degrade, not crash
                 notes.append(
                     f"ML experiments could not be listed ({exc.__class__.__name__})."
                 )
