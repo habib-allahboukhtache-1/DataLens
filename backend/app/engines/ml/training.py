@@ -32,8 +32,13 @@ def build_estimator(
     params: dict[str, Any],
     random_seed: int,
     n_jobs: int = 1,
+    device: str = "cpu",
 ) -> Any:
-    """Create an unfitted estimator for the given algorithm and resolved params."""
+    """Create an unfitted estimator for the given algorithm and resolved params.
+
+    ``device`` is only honoured by GPU-capable algorithms (currently XGBoost);
+    everything else always runs on CPU.
+    """
     if task_type == "classification":
         if algorithm == "logistic_regression":
             regularization: dict[str, Any]
@@ -79,6 +84,23 @@ def build_estimator(
             with warnings.catch_warnings():
                 warnings.simplefilter("ignore", FutureWarning)
                 return SVC(**svc_kwargs)
+        if algorithm == "xgboost_classifier":
+            try:
+                from xgboost import XGBClassifier
+            except ImportError as exc:  # pragma: no cover - core dependency
+                raise ValueError(
+                    "XGBoost is not installed; install the backend ML dependencies."
+                ) from exc
+            return XGBClassifier(
+                n_estimators=int(params["n_estimators"]),
+                max_depth=int(params["max_depth"]),
+                learning_rate=float(params["learning_rate"]),
+                tree_method="hist",
+                eval_metric="logloss",
+                random_state=random_seed,
+                n_jobs=n_jobs,
+                device=device,
+            )
     elif task_type == "regression":
         if algorithm == "linear_regression":
             return LinearRegression(fit_intercept=bool(params["fit_intercept"]))
@@ -115,6 +137,23 @@ def build_estimator(
                 epsilon=float(params["epsilon"]),
                 kernel=str(params["kernel"]),
                 gamma=str(params["gamma"]),
+            )
+        if algorithm == "xgboost_regressor":
+            try:
+                from xgboost import XGBRegressor
+            except ImportError as exc:  # pragma: no cover - core dependency
+                raise ValueError(
+                    "XGBoost is not installed; install the backend ML dependencies."
+                ) from exc
+            return XGBRegressor(
+                n_estimators=int(params["n_estimators"]),
+                max_depth=int(params["max_depth"]),
+                learning_rate=float(params["learning_rate"]),
+                tree_method="hist",
+                eval_metric="rmse",
+                random_state=random_seed,
+                n_jobs=n_jobs,
+                device=device,
             )
     raise ValueError(f"Unsupported algorithm '{algorithm}' for task '{task_type}'.")
 

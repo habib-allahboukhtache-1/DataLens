@@ -46,6 +46,7 @@ class AlgorithmSpec(BaseModel):
     description: str
     params: list[AlgorithmParamSpec]
     defaults: dict[str, Any]
+    supports_gpu: bool = False
 
 
 class MetricSpec(BaseModel):
@@ -294,6 +295,49 @@ _CLASSIFICATION_ALGORITHMS: list[AlgorithmSpec] = [
         ],
         defaults={"C": 1.0, "kernel": "rbf", "gamma": "scale"},
     ),
+    AlgorithmSpec(
+        algorithm="xgboost_classifier",
+        label="XGBoost Classifier",
+        description=(
+            "Gradient-boosted decision trees with histogram splits. Trains on the GPU "
+            "when a CUDA-enabled XGBoost build and an NVIDIA GPU are available, and on "
+            "CPU otherwise."
+        ),
+        params=[
+            AlgorithmParamSpec(
+                name="n_estimators",
+                label="Number of boosting rounds",
+                kind="integer",
+                default=100,
+                min=10,
+                max=300,
+                step=10,
+                description="Number of sequentially added trees.",
+            ),
+            AlgorithmParamSpec(
+                name="max_depth",
+                label="Max tree depth",
+                kind="integer",
+                default=6,
+                min=1,
+                max=20,
+                step=1,
+                description="Maximum depth of each boosted tree.",
+            ),
+            AlgorithmParamSpec(
+                name="learning_rate",
+                label="Learning rate",
+                kind="number",
+                default=0.1,
+                min=0.01,
+                max=1.0,
+                step=0.05,
+                description="Shrinkage applied to each tree's contribution.",
+            ),
+        ],
+        defaults={"n_estimators": 100, "max_depth": 6, "learning_rate": 0.1},
+        supports_gpu=True,
+    ),
 ]
 
 _REGRESSION_ALGORITHMS: list[AlgorithmSpec] = [
@@ -430,6 +474,49 @@ _REGRESSION_ALGORITHMS: list[AlgorithmSpec] = [
             _gamma_param(),
         ],
         defaults={"C": 1.0, "epsilon": 0.1, "kernel": "rbf", "gamma": "scale"},
+    ),
+    AlgorithmSpec(
+        algorithm="xgboost_regressor",
+        label="XGBoost Regressor",
+        description=(
+            "Gradient-boosted regression trees with histogram splits. Trains on the GPU "
+            "when a CUDA-enabled XGBoost build and an NVIDIA GPU are available, and on "
+            "CPU otherwise."
+        ),
+        params=[
+            AlgorithmParamSpec(
+                name="n_estimators",
+                label="Number of boosting rounds",
+                kind="integer",
+                default=100,
+                min=10,
+                max=300,
+                step=10,
+                description="Number of sequentially added trees.",
+            ),
+            AlgorithmParamSpec(
+                name="max_depth",
+                label="Max tree depth",
+                kind="integer",
+                default=6,
+                min=1,
+                max=20,
+                step=1,
+                description="Maximum depth of each boosted tree.",
+            ),
+            AlgorithmParamSpec(
+                name="learning_rate",
+                label="Learning rate",
+                kind="number",
+                default=0.1,
+                min=0.01,
+                max=1.0,
+                step=0.05,
+                description="Shrinkage applied to each tree's contribution.",
+            ),
+        ],
+        defaults={"n_estimators": 100, "max_depth": 6, "learning_rate": 0.1},
+        supports_gpu=True,
     ),
 ]
 

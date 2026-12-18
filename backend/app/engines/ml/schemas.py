@@ -10,6 +10,7 @@ from typing import Any, Literal
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 TaskType = Literal["classification", "regression"]
+ComputeBackendPreference = Literal["auto", "cpu", "gpu"]
 
 CLASSIFICATION_ALGORITHMS: tuple[str, ...] = (
     "logistic_regression",
@@ -17,6 +18,7 @@ CLASSIFICATION_ALGORITHMS: tuple[str, ...] = (
     "random_forest_classifier",
     "knn_classifier",
     "svc_classifier",
+    "xgboost_classifier",
 )
 
 REGRESSION_ALGORITHMS: tuple[str, ...] = (
@@ -26,6 +28,7 @@ REGRESSION_ALGORITHMS: tuple[str, ...] = (
     "random_forest_regressor",
     "knn_regressor",
     "svr_regressor",
+    "xgboost_regressor",
 )
 
 ALGORITHMS_BY_TASK: dict[str, tuple[str, ...]] = {
@@ -105,6 +108,8 @@ class ExperimentConfig(BaseModel):
     split: SplitConfig = Field(default_factory=SplitConfig)
     preprocessing: PreprocessingConfig = Field(default_factory=PreprocessingConfig)
     algorithms: list[AlgorithmSelection] = Field(min_length=1)
+    # "auto" follows the global compute preference; cpu/gpu override it.
+    compute_backend: ComputeBackendPreference = "auto"
 
     @field_validator("name")
     @classmethod
@@ -142,6 +147,16 @@ class FeatureInfo(BaseModel):
     missing_count: int
 
 
+class ComputePlan(BaseModel):
+    """How the requested compute backend resolves for this experiment."""
+
+    requested: str
+    effective: Literal["cpu", "gpu"]
+    fallback: bool = False
+    reason: str
+    gpu_algorithms: list[str] = Field(default_factory=list)
+
+
 class ValidationResponse(BaseModel):
     valid: bool
     errors: list[str]
@@ -151,6 +166,7 @@ class ValidationResponse(BaseModel):
     features: list[FeatureInfo] = Field(default_factory=list)
     split: SplitSummary | None = None
     available_classes: int | None = None
+    compute: ComputePlan | None = None
 
 
 class ResolvedAlgorithm(BaseModel):

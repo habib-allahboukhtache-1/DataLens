@@ -7,6 +7,7 @@ sklearn Pipeline on the training split only — the engine never preprocesses
 the full dataset before splitting.
 """
 
+import logging
 import warnings
 from dataclasses import dataclass, field
 from time import perf_counter
@@ -44,6 +45,8 @@ from app.engines.ml.validators import (
     validate_experiment_config,
 )
 
+logger = logging.getLogger("dataworkbench.ml")
+
 
 @dataclass
 class PreparedTrainingData:
@@ -79,6 +82,8 @@ class TrainedModelBundle:
     duration_ms: float
     train_rows: int
     test_rows: int
+    # Backend that actually fitted this model ("cpu" or "gpu").
+    compute_backend: str = "cpu"
     extra: dict[str, Any] = field(default_factory=dict)
 
 
@@ -173,21 +178,13 @@ class MLExperimentEngine:
         )
 
     # -------------------------------------------------------------- training
-    def train_single(
+    def _build_pipeline(
         self,
         data: PreparedTrainingData,
         algorithm: str,
         params: dict[str, Any],
-    ) -> TrainedModelBundle:
-        """Fit preprocessing + estimator on the training split and evaluate on test.
-
-        A fresh preprocessing transformer is built for every model, so each
-        model's imputation/scaling/encoding statistics are learned solely from
-        ``X_train``.
-        """
-        spec = get_algorithm_spec(data.task_type, algorithm)
-        if spec is None:
-            raise ValueError(f"Unknown algorithm '{algorithm}' for task '{data.task_type}'.")
+        device: str,
+    ) -> Any:
         preprocessor = build_preprocessor(
             data.preprocessing,
             data.feature_columns,
@@ -200,9 +197,12 @@ class MLExperimentEngine:
             params,
             data.random_seed,
             n_jobs=self._settings.ml_n_jobs,
+            device=device,
         )
-        pipeline = build_model_pipeline(preprocessor, estimator)
+        return build_model_pipeline(preprocessor, estimator)
 
+    @staticmethod
+    def _fit(pipeline: Any, data: PreparedTrainingData) -> float:
         started = perf_counter()
         with warnings.catch_warnings():
             # scikit-learn 1.10 deprecates SVC(probability=True); we rely on it
@@ -210,7 +210,67 @@ class MLExperimentEngine:
             # documented replacement stabilises.
             warnings.simplefilter("ignore", FutureWarning)
             pipeline.fit(data.X_train, data.y_train)
-        duration_ms = round((perf_counter() - started) * 1000.0, 3)
+        return round((perf_counter() - started) * 1000.0, 3)
+
+    @staticmethod
+    def _make_artifact_cpu_friendly(pipeline: Any) -> None:
+        """Pin a GPU-trained estimator to CPU so saved artifacts stay portable."""
+        model = pipeline.named_steps.get("model") if hasattr(pipeline, "named_steps") else None
+        if model is None:
+            return
+        try:
+            if "device" in model.get_params():
+                model.set_params(device="cpu")
+            booster = model.get_booster()
+            booster.set_param({"device": "cpu"})
+        except Exception:
+            logger.debug("Could not pin estimator to CPU after GPU training", exc_info=True)
+
+    def train_single(
+        self,
+        data: PreparedTrainingData,
+        algorithm: str,
+        params: dict[str, Any],
+        compute_backend: str = "cpu",
+        allow_gpu_fallback: bool = True,
+    ) -> TrainedModelBundle:
+        """Fit preprocessing + estimator on the training split and evaluate on test.
+
+        A fresh preprocessing transformer is built for every model, so each
+        model's imputation/scaling/encoding statistics are learned solely from
+        ``X_train``. ``compute_backend`` is the already-resolved backend: GPU is
+        used only for algorithms that support it, and if the GPU fit fails the
+        model is retried on CPU (when allowed) with the real backend recorded.
+        """
+        spec = get_algorithm_spec(data.task_type, algorithm)
+        if spec is None:
+            raise ValueError(f"Unknown algorithm '{algorithm}' for task '{data.task_type}'.")
+        device = "cuda" if compute_backend == "gpu" and spec.supports_gpu else "cpu"
+        actual_backend = "gpu" if device == "cuda" else "cpu"
+        compute_note: str | None = None
+
+        pipeline = self._build_pipeline(data, algorithm, params, device)
+        try:
+            duration_ms = self._fit(pipeline, data)
+        except Exception as exc:
+            if device != "cuda" or not allow_gpu_fallback:
+                raise
+            logger.warning(
+                "GPU training failed for %s (%s); retrying on CPU.",
+                algorithm,
+                exc.__class__.__name__,
+            )
+            compute_note = (
+                f"GPU training failed ({exc.__class__.__name__}); retrained on CPU."
+            )
+            device = "cpu"
+            actual_backend = "cpu"
+            pipeline = self._build_pipeline(data, algorithm, params, "cpu")
+            duration_ms = self._fit(pipeline, data)
+
+        if device == "cuda":
+            # The fit ran on GPU; keep the saved pipeline usable on CPU-only hosts.
+            self._make_artifact_cpu_friendly(pipeline)
         model = pipeline.named_steps["model"]
 
         if data.task_type == "classification":
@@ -246,6 +306,8 @@ class MLExperimentEngine:
                 duration_ms=duration_ms,
                 train_rows=int(data.X_train.shape[0]),
                 test_rows=int(data.X_test.shape[0]),
+                compute_backend=actual_backend,
+                extra={"compute_note": compute_note} if compute_note else {},
             )
 
         y_pred_reg = np.asarray(pipeline.predict(data.X_test), dtype=float).reshape(-1)
@@ -267,6 +329,8 @@ class MLExperimentEngine:
             duration_ms=duration_ms,
             train_rows=int(data.X_train.shape[0]),
             test_rows=int(data.X_test.shape[0]),
+            compute_backend=actual_backend,
+            extra={"compute_note": compute_note} if compute_note else {},
         )
 
     # ------------------------------------------------------------- inference
