@@ -11,7 +11,8 @@ WORKDIR /app
 # Install dependencies from the project metadata, then the application code.
 COPY pyproject.toml ./
 COPY app ./app
-RUN pip install --upgrade pip && pip install .
+# The image supports both databases: SQLite by default, PostgreSQL via DATABASE_URL.
+RUN pip install --upgrade pip && pip install ".[postgres]"
 # Operational scripts (backup/restore) are available inside the container.
 COPY scripts ./scripts
 

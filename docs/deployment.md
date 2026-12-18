@@ -49,8 +49,41 @@ SQLite is **not** automatically suitable for:
 - network filesystems with unreliable locking.
 
 PostgreSQL becomes necessary when you need several backend replicas, stronger
-concurrent writes or external managed backups. The repositories are plain
-SQLite today; that migration is not implemented.
+concurrent writes, external managed backups, or when the host has no
+persistent disk (e.g. a free PaaS web service). PostgreSQL is supported through
+`DATABASE_URL` (see below).
+
+## PostgreSQL (optional)
+
+Set `DATABASE_URL` and the application uses PostgreSQL instead of the SQLite
+file:
+
+```
+DATABASE_URL=postgresql://user:password@host:5432/datalens
+```
+
+- Install the driver with `pip install -e ".[postgres]"` (the Docker image
+  already includes it).
+- Tables are created/migrated automatically at startup, exactly like SQLite.
+- Free managed options: Render Postgres (free plan - check its current limits
+  in your dashboard) or Supabase Postgres (free plan; you already have a
+  project). Both persist independently of the web service, so restarts no
+  longer wipe accounts or data.
+- Migrate existing SQLite data (application stopped):
+
+```powershell
+cd backend
+.\.venv\Scripts\python.exe scripts\migrate_to_postgres.py --target-url "postgresql://user:password@host:5432/datalens"
+```
+
+The source SQLite file is only read, never modified; the target must be empty.
+Dataset and artifact files stay in `DATASETS_DIR` / `ML_ARTIFACTS_DIR`, so keep
+pointing the deployment at the same directories (or copy them).
+
+- Backups for PostgreSQL use the provider's snapshots or `pg_dump`:
+  `pg_dump "$env:DATABASE_URL" -Fc -f datalens.dump` and restore with
+  `pg_restore -d "$env:DATABASE_URL" datalens.dump`. The in-app `backup.py`
+  archive tool only applies to SQLite and refuses PostgreSQL explicitly.
 
 ## Environment variables
 
