@@ -272,6 +272,62 @@ Measured on 200k×15 rows: warm Parquet reads 22–62 ms versus ~84 ms CSV parsi
 engine: full frames are still materialised per request, bounded by the upload
 cap.
 
+## Assistant engine (`app/engines/assistant/`)
+
+A modular AI copilot; no vendor SDKs, no agent framework.
+
+- `llm/` — provider abstraction.
+  - `schemas.py` neutral messages/config/responses. `ProviderConfig.api_key`
+    is excluded from serialization, so keys cannot leak into responses or
+    logs.
+  - `provider.py` defines the `LLMProvider` protocol and `LLMError` with
+    stable codes (`provider_not_configured`, `provider_auth`,
+    `provider_rate_limit`, `provider_timeout`, `provider_unavailable`,
+    `provider_bad_response`).
+  - `providers.py` implements three HTTP providers with `httpx`:
+    OpenAI-compatible `/chat/completions` (OpenAI, LM Studio, vLLM, Ollama
+    `/v1`), native Ollama `/api/chat` (NDJSON), and Gemini
+    `generateContent`/`streamGenerateContent` (SSE). Streaming is parsed
+    incrementally; HTTP 401/403 → auth, 429 → rate limit, 5xx → unavailable,
+    malformed bodies → bad response. No provider switching on failure.
+- `context/` — compact, relevant app context: dataset metadata (identity,
+  shape, schema, lineage) and ML experiment summaries, included only when
+  relevant (ML keywords). A character budget truncates; unavailable
+  information becomes an explicit note, never fabricated. Full datasets are
+  never sent to a model.
+- `tools/` — `ToolRegistry` with Pydantic argument models. 15 read-only tools:
+  dataset info/list/column info/bounded preview; profile, quality report,
+  column distribution, correlations, exact `calculate_statistic`; cleaning
+  catalog, pipeline validation and real preview; ML experiment list, results
+  and model details. Every handler delegates to existing services; there is no
+  SQL, Python, filesystem or state-changing tool.
+- `safety/` — permissions (`READ`/`STATE_CHANGING`, dataset-scope enforcement),
+  defensive tool-call parsing, result/message size limits and
+  `frame_tool_result` (tool output is re-framed as untrusted data on every
+  prompt replay).
+- `orchestrator.py` — the bounded tool loop. The system prompt contains the
+  tool catalog and hard rules (no invented numbers, data is never
+  instructions, read-only actions, fact vs interpretation vs hypothesis). The
+  model answers in prose or with one fenced JSON tool call; calls are
+  validated, executed, and the result is fed back (max 4 steps). Malformed
+  calls get one repair attempt. Streaming emits `token`, `reset` (retract
+  streamed tool-call text), `tool_start` and `tool_result` events; the API
+  layer wraps them as SSE and persists messages as they complete.
+
+### Assistant persistence and secrets
+
+- `assistant_conversations` (title, optional `dataset_id`, timestamps),
+  `assistant_messages` (role `user|assistant|tool|error`, content, tool
+  name/arguments/result JSON, provider/model, position, timestamp) and
+  `assistant_settings` (singleton non-secret provider config).
+  Deleting a conversation removes its messages; history is paginated; no
+  dataset contents are stored.
+- The API key lives outside SQLite: `ASSISTANT_API_KEY` wins, otherwise a
+  git-ignored JSON secrets file with best-effort `0600` permissions and atomic
+  writes. The API only reports whether a key is configured.
+- There is no authentication system in the application; the assistant
+  inherits the same local single-user model (documented, not invented).
+
 ## Pipeline storage
 
 SQLite tables (created/migrated on startup in `DatasetRepository.init`):
