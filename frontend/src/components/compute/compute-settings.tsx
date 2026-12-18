@@ -4,6 +4,7 @@ import { AlertTriangle, CheckCircle2, Info, Loader2, RefreshCw, ShieldCheck } fr
 import Link from "next/link";
 import * as React from "react";
 
+import { AssistantProviderSettings } from "@/components/assistant/provider-settings";
 import { PageHeader } from "@/components/layout/page-header";
 import { EmptyState, ErrorState } from "@/components/feedback/states";
 import { Button } from "@/components/ui/button";
@@ -324,6 +325,8 @@ export function ComputeSettingsPage() {
               </p>
             </section>
           </div>
+
+          <AssistantProviderSettings />
         </div>
       )}
     </>

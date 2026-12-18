@@ -2,6 +2,7 @@
 
 import {
   BarChart3,
+  Bot,
   Database,
   FlaskConical,
   Gauge,
@@ -30,6 +31,7 @@ const WORKSPACE: NavItem[] = [
   { label: "Analysis", href: "/analysis", icon: BarChart3 },
   { label: "Cleaning", href: "/cleaning", icon: Wand2 },
   { label: "ML Lab", href: "/ml", icon: FlaskConical },
+  { label: "AI Assistant", href: "/assistant", icon: Bot },
   { label: "Benchmarks", href: "/benchmarks", icon: Gauge },
 ];
 
@@ -124,7 +126,7 @@ export function Sidebar() {
       </nav>
 
       <div className="px-5 py-4 text-[11px] leading-relaxed text-slate-400">
-        CSV ingestion, profiling, cleaning, ML Lab, GPU acceleration &amp; benchmarks are live.
+        CSV ingestion, profiling, cleaning, ML Lab, GPU acceleration, benchmarks &amp; the AI Assistant are live.
       </div>
     </div>
   );

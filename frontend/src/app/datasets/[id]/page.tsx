@@ -3,6 +3,7 @@
 import {
   ArrowLeft,
   BarChart3,
+  Bot,
   ChevronLeft,
   ChevronRight,
   Columns3,
@@ -144,6 +145,12 @@ export default function DatasetDetailPage() {
               <Link href={`/ml/new?dataset=${encodeURIComponent(dataset.id)}`}>
                 <FlaskConical aria-hidden />
                 Train ML model
+              </Link>
+            </Button>
+            <Button asChild variant="outline" size="sm">
+              <Link href={`/assistant?dataset=${encodeURIComponent(dataset.id)}`}>
+                <Bot aria-hidden />
+                Ask assistant
               </Link>
             </Button>
             <Button asChild size="sm">
