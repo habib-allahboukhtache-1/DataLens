@@ -11,6 +11,12 @@ It is a *demo* tier, not durable storage:
 | **512 MB RAM** | Small ML experiments may work; larger ones may be killed |
 | Monthly free instance-hour allowances may exist | Check your Render billing page for current limits |
 
+> **Multiple accounts are supported** (admin + members, each isolated), but on
+> the ephemeral disk they reset with the database. To make accounts and data
+> survive restarts for free, attach a managed Postgres (Render's free Postgres
+> or your Supabase project) and set `DATABASE_URL` on the backend - see
+> section 12.
+
 Because the owner account resets with the database, re-create it after a restart
 (run the setup page) and never put real/private data on the demo.
 
@@ -137,6 +143,30 @@ every deploy (ephemeral disk), which is expected for the demo.
 
 Render dashboard → each service → **Settings** → **Suspend** (keeps config) or
 **Delete Service**. There is nothing billable to clean up on the free plan.
+
+## 12. Making the demo persistent with free Postgres (optional)
+
+The web service's disk is ephemeral, but a managed Postgres is not:
+
+1. Create the database:
+   - Render: **New → Postgres**, plan **Free**, same region. Copy the **Internal
+     Database URL** (or External if the backend is elsewhere).
+   - Or use your existing Supabase project: **Project settings → Database →
+     Connection string** (URI).
+2. Backend → **Environment** → add `DATABASE_URL = <the postgres URL>` → save.
+3. Redeploy the backend. Tables are created automatically on startup.
+4. Visit the frontend: the admin account you create now survives web-service
+   restarts and deploys (the database is a separate service).
+5. Optional data migration from an existing SQLite deployment (the file lives
+   on the ephemeral disk, so do it before it is wiped):
+
+   ```
+   python scripts/migrate_to_postgres.py --target-url "<postgres URL>"
+   ```
+
+Check the free Postgres plan's current storage and expiry limits in the
+dashboard; for durable portfolio data, Supabase is a good choice. Backups:
+provider snapshots or `pg_dump`.
 
 ## 11. Troubleshooting
 
