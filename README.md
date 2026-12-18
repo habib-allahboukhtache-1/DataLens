@@ -142,6 +142,22 @@ App: <http://localhost:3000>
    with real speedups. History persists and reopens. Small workloads may show
    the GPU as slower - that is reported as measured.
 
+### Verify the AI Assistant
+
+1. **Settings** → *AI Assistant provider*: pick a provider, model and (if
+   needed) an API key, then **Test connection**. With a local Ollama server the
+   provider is `Ollama`, the model e.g. `qwen3:8b`, and no key is required.
+2. **AI Assistant** (`/assistant`): optionally choose a dataset context
+   (also preselected by the *Ask assistant* action on dataset pages), then ask
+   a question. Answers stream in, tool activity shows the real backend calls,
+   and conversations persist across refreshes.
+3. Cleaning suggestions render as cards with issue, evidence, operations,
+   impact and risks. **Review in Cleaning Studio** only preloads the operations
+   there - you still preview and apply them yourself.
+4. The assistant works without any provider configured for the rest of the
+   app; only chat needs one. API keys are stored server-side and never
+   returned to the browser.
+
 ## Configuration
 
 Copy the `.env.example` files (never commit a real `.env`):
