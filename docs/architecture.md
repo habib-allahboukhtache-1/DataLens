@@ -1,4 +1,4 @@
-# Architecture (v0.7 — AI data assistant)
+# Architecture (v0.8 — production readiness)
 
 ## Overview
 
@@ -19,10 +19,11 @@ data-workbench/
 | `app/api/` | HTTP routes only; thin controllers delegating to services |
 | `app/core/` | Settings (env), logging, error handling (`ApiError` → `{detail, code}`) |
 | `app/schemas/` | Pydantic request/response models (`dataset.py`, `profiling.py`, `cleaning.py`, `ml.py`) |
-| `app/services/` | Use-case orchestration: upload/storage/preview, profiling, cleaning validate/preview/apply, ML validation/training/results/predictions (`ml_service.py`, `ml_artifacts.py`), compute settings/benchmarks (`compute_service.py`), assistant providers/conversations/chat (`assistant_service.py`, `assistant_secrets.py`) |
-| `app/repositories/` | SQLite persistence of dataset metadata, cleaning pipelines, ML experiments/models, compute settings/benchmarks and assistant conversations/messages/settings (with in-place migration) |
-| `app/models/` | Framework-independent domain dataclasses (`DatasetRecord`, `CleaningPipelineRecord`, `MLExperimentRecord`, `MLModelRecord`, `ComputeSettingsRecord`, `BenchmarkRecord`, `ConversationRecord`, `MessageRecord`, `AssistantSettingsRecord`) |
-| `app/engines/` | Compute engines: `preview.py`, `profiling/`, `cleaning/`, `ml/`, `compute/`, `assistant/` |
+| `app/services/` | Use-case orchestration: upload/storage/preview, profiling, cleaning validate/preview/apply, ML validation/training/results/predictions (`ml_service.py`, `ml_artifacts.py`), compute settings/benchmarks (`compute_service.py`), assistant providers/conversations/chat (`assistant_service.py`, `assistant_secrets.py`), owner auth (`auth_service.py`), backup/restore (`backup_service.py`), Parquet read cache (`dataset_cache.py`) |
+| `app/repositories/` | SQLite persistence of dataset metadata, cleaning pipelines, ML experiments/models, compute settings/benchmarks, assistant conversations/messages/settings and the owner account/sessions (with in-place migration) |
+| `app/models/` | Framework-independent domain dataclasses (`DatasetRecord`, `CleaningPipelineRecord`, `MLExperimentRecord`, `MLModelRecord`, `ComputeSettingsRecord`, `BenchmarkRecord`, `ConversationRecord`, `MessageRecord`, `AssistantSettingsRecord`, `UserRecord`, `SessionRecord`) |
+| `app/engines/` | Compute engines: `preview.py`, `profiling/`, `cleaning/`, `ml/`, `compute/`, `assistant/`, `auth/` |
+| `app/api/middleware.py` | Request ids, authentication guard, CSRF origin check, JSON body limit |
 
 Upload invariants (see `services/storage.py` / `dataset_service.py`):
 
@@ -202,6 +203,37 @@ Paths are built exclusively from validated UUIDs (traversal-safe), writes are
 atomic (temp file + `os.replace`), and only the owning experiment/model can
 overwrite its own files. Missing, corrupted or identity-mismatched artifacts
 raise `artifact_unavailable` (409) with a retrain hint instead of a crash.
+
+## Authentication and access control
+
+Single-user owner model (no multi-tenancy):
+
+- `engines/auth/` - Argon2id password hashing/policy (`passwords.py`) and an
+  in-process sliding-window login limiter (`rate_limit.py`).
+- `repositories/auth_repository.py` - `auth_users` (one owner) and
+  `auth_sessions` (SHA-256 of the cookie token only, expiry, last use).
+- `services/auth_service.py` - first-run setup (atomic single-owner guard),
+  login/logout, sliding session validation, password change that revokes all
+  other sessions.
+- `api/middleware.py` - when `AUTH_REQUIRED` is true, every `/api/*` request
+  except `/health` and `/auth/*` needs a valid session cookie; state-changing
+  requests with a session also get an `Origin` allow-list check (CSRF). Request
+  ids and JSON body limits are separate middlewares.
+- `api/routes/auth.py` - `/auth/status|setup|login|logout|password`; cookies
+  are HttpOnly, SameSite=Lax and Secure unless debug.
+- Existing databases are untouched by the new tables (created idempotently on
+  startup); `AUTH_REQUIRED=false` remains an explicit development switch.
+
+See [security.md](security.md) for the full model and limitations.
+
+## Backup and restore
+
+`services/backup_service.py` (CLI: `backend/scripts/backup.py` and
+`restore.py`) produces a ZIP with a manifest of SHA-256 hashes, a consistent
+SQLite snapshot (`VACUUM INTO`), datasets, ML artifacts and (optionally) the
+assistant secrets file. Restores verify every checksum in a staging directory
+before touching the target, and refuse to overwrite an existing database
+without `--force`. The Parquet cache is excluded.
 
 ## Compute layer (`app/engines/compute/`)
 
