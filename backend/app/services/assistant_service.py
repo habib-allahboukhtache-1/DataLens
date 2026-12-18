@@ -292,18 +292,14 @@ class AssistantService:
         self, conversation_id: str, payload: ConversationUpdate
     ) -> ConversationOut:
         self._get_or_404(conversation_id)
-        provided = payload.model_fields_set
-        dataset_id: Any = ...
-        if "dataset_id" in provided:
+        updates: dict[str, Any] = {}
+        if payload.title is not None:
+            updates["title"] = payload.title.strip()
+        if "dataset_id" in payload.model_fields_set:
             if payload.dataset_id is not None:
                 self._datasets.get_dataset(payload.dataset_id)
-            dataset_id = payload.dataset_id
-        title = payload.title.strip() if payload.title is not None else None
-        record = self._repo.update_conversation(
-            conversation_id,
-            title=title,
-            dataset_id=dataset_id,
-        )
+            updates["dataset_id"] = payload.dataset_id
+        record = self._repo.update_conversation(conversation_id, **updates)
         assert record is not None
         return self._conversation_out(record, self._repo.count_messages(conversation_id))
 
