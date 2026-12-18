@@ -206,15 +206,20 @@ raise `artifact_unavailable` (409) with a retrain hint instead of a crash.
 
 ## Authentication and access control
 
-Single-user owner model (no multi-tenancy):
+Multi-account, single-instance model (admin + members, per-user isolation):
 
 - `engines/auth/` - Argon2id password hashing/policy (`passwords.py`) and an
   in-process sliding-window login limiter (`rate_limit.py`).
-- `repositories/auth_repository.py` - `auth_users` (one owner) and
-  `auth_sessions` (SHA-256 of the cookie token only, expiry, last use).
-- `services/auth_service.py` - first-run setup (atomic single-owner guard),
-  login/logout, sliding session validation, password change that revokes all
-  other sessions.
+- `repositories/auth_repository.py` - `auth_users` (unique usernames, roles)
+  and `auth_sessions` (SHA-256 of the cookie token only, expiry, last use).
+- `services/auth_service.py` - first-run admin setup (atomic single-owner
+  guard), member registration (when `ALLOW_REGISTRATION=true`), login/logout,
+  sliding session validation, password change that revokes all other sessions.
+- `core/context.py` - the request-scoped user. Repositories scope queries with
+  `owner_scope()`, so a signed-in user only sees their own datasets,
+  experiments, conversations and settings (the admin also sees legacy
+  pre-multi-user rows with a NULL owner). Background workers run without the
+  context and keep system access to records they were authorized for.
 - `api/middleware.py` - when `AUTH_REQUIRED` is true, every `/api/*` request
   except `/health` and `/auth/*` needs a valid session cookie; state-changing
   requests with a session also get an `Origin` allow-list check (CSRF). Request
@@ -225,6 +230,21 @@ Single-user owner model (no multi-tenancy):
   startup); `AUTH_REQUIRED=false` remains an explicit development switch.
 
 See [security.md](security.md) for the full model and limitations.
+
+## Database layer (SQLite or PostgreSQL)
+
+`core/database.py` exposes one `connect(target)` factory. A filesystem path
+gives a tuned SQLite connection (WAL, busy timeout, foreign keys); a
+`postgresql://` URL gives a `PgConnection` adapter over `pg8000` that speaks the
+same subset (execute/executescript/context-manager transactions and
+sqlite3.Row-like rows). `?` placeholders become `%s`, `PRAGMA table_info`
+maps to `information_schema`, other PRAGMAs become no-ops and unique violations
+surface as `sqlite3.IntegrityError`, so repositories are engine-independent.
+
+`DATABASE_URL` selects PostgreSQL; SQLite stays the default. PostgreSQL is
+optional (`.[postgres]` extra), and `scripts/migrate_to_postgres.py` copies an
+existing SQLite database into an empty PostgreSQL one without touching the
+source. See [deployment.md](deployment.md).
 
 ## Backup and restore
 

@@ -31,11 +31,15 @@ full-stack application:
   operations (which are only ever *preloaded* into the Cleaning Studio for
   review), and never modifies data on its own. See
   [docs/assistant-plan.md](docs/assistant-plan.md).
-- **Owner authentication** — a single-user owner account with Argon2id
-  password hashing, server-side sessions in HttpOnly cookies, login rate
-  limiting and CSRF origin checks. The first visit creates the account; an
-  explicit `AUTH_REQUIRED=false` remains available for local development. See
-  [docs/security.md](docs/security.md).
+- **Multi-user authentication** — an admin account plus member registration,
+  Argon2id password hashing, server-side sessions in HttpOnly cookies, login
+  rate limiting and CSRF origin checks. Every account only sees its own
+  datasets, experiments, conversations and settings. The first visit creates
+  the admin; an explicit `AUTH_REQUIRED=false` remains available for local
+  development. See [docs/security.md](docs/security.md).
+- **SQLite or PostgreSQL** — PostgreSQL is supported through `DATABASE_URL`
+  (managed free tiers such as Render Postgres or Supabase keep data across
+  restarts), with a tested migration tool from the default SQLite database.
 
 ## Stack
 
