@@ -92,6 +92,7 @@ export async function apiPost<T>(
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),
       signal,
+      credentials: "include",
     });
   } catch (err) {
     if (err instanceof DOMException && err.name === "AbortError") throw err;
