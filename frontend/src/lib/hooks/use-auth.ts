@@ -43,9 +43,13 @@ export function useLogout() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: () => logout(),
-    onSuccess: () => {
-      queryClient.clear();
-      void queryClient.invalidateQueries({ queryKey: ["auth"] });
+    onSuccess: (status) => {
+      // Update the gate immediately, then drop every other cached query.
+      queryClient.setQueryData(AUTH_STATUS_KEY, status);
+      queryClient.removeQueries({
+        predicate: (query) => query.queryKey[0] !== "auth",
+      });
+      void queryClient.invalidateQueries({ queryKey: AUTH_STATUS_KEY });
     },
   });
 }

@@ -1,0 +1,62 @@
+# DataWorkbench production-style deployment.
+#
+#   docker compose up --build -d
+#   open http://localhost:3000  (first run asks to create the owner account)
+#
+# User data lives in the named volume `dataworkbench-data`; rebuilding images
+# or recreating containers never removes it.
+name: dataworkbench
+
+services:
+  backend:
+    build:
+      context: ./backend
+    environment:
+      DEBUG: "false"
+      # Only needed when the frontend talks to the API directly (no proxy).
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000}
+      AUTH_REQUIRED: "true"
+      # Cookies are Secure unless the deployment is plain HTTP.
+      AUTH_COOKIE_SECURE: ${AUTH_COOKIE_SECURE:-false}
+      COMPUTE_BACKEND: ${COMPUTE_BACKEND:-auto}
+      COMPUTE_FALLBACK_TO_CPU: ${COMPUTE_FALLBACK_TO_CPU:-true}
+      TRUSTED_HOSTS: ${TRUSTED_HOSTS:-*}
+      ASSISTANT_ALLOW_PRIVATE_PROVIDER_URLS: ${ASSISTANT_ALLOW_PRIVATE_PROVIDER_URLS:-true}
+      # Optional: provide an LLM key through the environment instead of the UI.
+      ASSISTANT_API_KEY: ${ASSISTANT_API_KEY:-}
+    volumes:
+      - dataworkbench-data:/data
+    ports:
+      - "${BACKEND_PORT:-8000}:8000"
+    restart: unless-stopped
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health', timeout=4).status == 200 else 1)",
+        ]
+      interval: 30s
+      timeout: 5s
+      start_period: 25s
+      retries: 3
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        # Baked into the Next.js build: server-side proxy target.
+        BACKEND_INTERNAL_URL: http://backend:8000
+        NEXT_PUBLIC_API_BASE_URL: ""
+    environment:
+      NODE_ENV: production
+    ports:
+      - "${FRONTEND_PORT:-3000}:3000"
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  dataworkbench-data:
