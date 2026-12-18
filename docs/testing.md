@@ -26,7 +26,7 @@ npm run build
 - `ml_helpers.py` / `assistant_helpers.py` - deterministic frame builders,
   payload factories, a scripted `FakeProvider` (no network) and SSE parsing.
 
-Suites (roughly 400 tests):
+Suites (436 tests):
 
 | Area | Files |
 |---|---|
@@ -73,6 +73,22 @@ Vitest + Testing Library run in jsdom (`vitest.config.mts`):
 - Browser-level QA (headless Chrome over CDP with a real local Ollama model and
   a deterministic stub provider) is used during development for the visual
   flows; the harness lives outside the repository.
+
+## ARM64 verification
+
+The deployment target is an ARM64 VM. From the repository root (needs Docker
+Desktop with buildx/QEMU):
+
+```powershell
+powershell -File scripts/verify-arm64.ps1
+# also start the emulated backend and wait for a healthy response:
+powershell -File scripts/verify-arm64.ps1 -StartBackend
+```
+
+This builds both images for `linux/arm64` and (optionally) boots the backend
+under emulation and checks `/api/v1/health`. Running the full pytest suite
+inside ARM64 emulation is not practical (QEMU is orders of magnitude slower);
+the suite runs natively on x86_64 and the VM builds the images natively.
 
 ## CI
 
