@@ -78,6 +78,7 @@ class BackendResolution(BaseModel):
     requested: ComputeBackendName
     effective: EffectiveBackendName
     fallback: bool = False
+    fallback_allowed: bool = True
     reason: str
     workload: str | None = None
 

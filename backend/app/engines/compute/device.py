@@ -53,6 +53,7 @@ def resolve_backend(
             requested=backend,
             effective="cpu",
             fallback=fallback,
+            fallback_allowed=fallback_to_cpu,
             reason=reason,
             workload=workload,
         )
@@ -62,6 +63,7 @@ def resolve_backend(
             requested=backend,
             effective="gpu",
             fallback=False,
+            fallback_allowed=fallback_to_cpu,
             reason=reason,
             workload=workload,
         )

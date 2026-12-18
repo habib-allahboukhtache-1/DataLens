@@ -71,6 +71,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         storage=storage,
         artifacts=ml_artifacts,
         engine=MLExperimentEngine(settings),
+        compute_service=compute_service,
     )
 
     @asynccontextmanager

@@ -26,6 +26,8 @@ import polars as pl
 
 from app.core.config import Settings
 from app.core.errors import ApiError
+from app.engines.compute.device import ComputeUnavailableError
+from app.engines.compute.schemas import WORKLOAD_GRADIENT_BOOSTING
 from app.engines.csv import scan_dataset_csv
 from app.engines.ml.catalog import (
     MLCatalogResponse,
@@ -43,6 +45,7 @@ from app.engines.ml.predictions import (
 )
 from app.engines.ml.schemas import (
     AlgorithmSelection,
+    ComputePlan,
     ExperimentConfig,
     PredictionRow,
     PredictRequest,
@@ -69,6 +72,7 @@ from app.schemas.ml import (
     to_experiment_summary,
     to_model_out,
 )
+from app.services.compute_service import ComputeService
 from app.services.ml_artifacts import ArtifactError, MLArtifactStore
 from app.services.storage import DatasetStorage
 
@@ -106,6 +110,7 @@ class MLService:
         storage: DatasetStorage,
         artifacts: MLArtifactStore,
         engine: MLExperimentEngine,
+        compute_service: ComputeService | None = None,
     ) -> None:
         self._settings = settings
         self._datasets = dataset_repository
@@ -113,6 +118,7 @@ class MLService:
         self._storage = storage
         self._artifacts = artifacts
         self._engine = engine
+        self._compute = compute_service
 
     # ---------------------------------------------------------------- catalog
     def get_catalog(self) -> MLCatalogResponse:
@@ -158,10 +164,64 @@ class MLService:
         return record
 
     # ------------------------------------------------------------- validation
+    def _compute_plan(self, config: ExperimentConfig, rows: int) -> ComputePlan:
+        """Resolve the requested compute backend for this experiment config."""
+        gpu_algorithms = sorted(
+            selection.algorithm
+            for selection in config.algorithms
+            if (spec := get_algorithm_spec(config.task_type, selection.algorithm))
+            and spec.supports_gpu
+        )
+        if not gpu_algorithms:
+            requested_gpu = config.compute_backend == "gpu"
+            return ComputePlan(
+                requested=config.compute_backend,
+                effective="cpu",
+                fallback=requested_gpu,
+                reason=(
+                    "GPU was requested, but none of the selected algorithms has a GPU "
+                    "implementation; every model runs on CPU."
+                    if requested_gpu
+                    else "None of the selected algorithms has a GPU implementation; every "
+                    "model runs on CPU."
+                ),
+                gpu_algorithms=[],
+            )
+        if self._compute is None:
+            return ComputePlan(
+                requested=config.compute_backend,
+                effective="cpu",
+                fallback=config.compute_backend != "cpu",
+                reason="Compute detection is unavailable; models run on CPU.",
+                gpu_algorithms=gpu_algorithms,
+            )
+        try:
+            resolution = self._compute.resolve(
+                workload=WORKLOAD_GRADIENT_BOOSTING,
+                rows=rows,
+                requested=config.compute_backend,
+            )
+        except ComputeUnavailableError as exc:
+            raise ApiError(409, "gpu_unavailable", str(exc)) from exc
+        return ComputePlan(
+            requested=resolution.requested,
+            effective=resolution.effective,
+            fallback=resolution.fallback,
+            reason=resolution.reason,
+            gpu_algorithms=gpu_algorithms,
+        )
+
     def validate(self, config: ExperimentConfig) -> ValidationResponse:
         _, df = self._load_frame(config.dataset_id)
         outcome = self._engine.validate(df, config)
-        return outcome.response
+        response = outcome.response
+        plan = self._compute_plan(config, df.height)
+        response = response.model_copy(update={"compute": plan})
+        if plan.effective == "cpu" and plan.requested != "cpu":
+            response = response.model_copy(
+                update={"warnings": [*response.warnings, f"Compute: {plan.reason}"]}
+            )
+        return response
 
     # ---------------------------------------------------------------- create
     def create_experiment(self, config: ExperimentConfig) -> ExperimentDetail:
@@ -221,6 +281,7 @@ class MLService:
             numeric_columns=list(outcome.numeric_features),
             categorical_columns=list(outcome.categorical_features),
             status="created",
+            compute_backend=config.compute_backend,
         )
         self._repo.create_experiment(record, model_records)
         stored = self._repo.get_experiment(experiment_id)
@@ -270,6 +331,7 @@ class MLService:
                     status=model.status,
                     duration_ms=model.duration_ms,
                     error=model.error,
+                    compute_backend=model.compute_backend,
                 )
                 for model in models
             ],
@@ -324,6 +386,7 @@ class MLService:
                 )
                 for item in record.algorithms
             ],
+            compute_backend=record.compute_backend,  # type: ignore[arg-type]
         )
 
     def execute_experiment(self, experiment_id: str) -> None:
@@ -351,6 +414,31 @@ class MLService:
 
             models = self._repo.list_models(experiment_id)
             resolved_by_algorithm = self._resolved_params(record)
+
+            # Resolve the compute backend once for the whole run. The per-model
+            # backend is still recorded from what actually executed.
+            compute_backend = "cpu"
+            allow_gpu_fallback = True
+            gpu_models = [
+                model
+                for model in models
+                if (spec := get_algorithm_spec(record.task_type, model.algorithm))
+                and spec.supports_gpu
+            ]
+            if self._compute is not None and gpu_models:
+                try:
+                    resolution = self._compute.resolve(
+                        workload=WORKLOAD_GRADIENT_BOOSTING,
+                        rows=data.X_train.shape[0] + data.X_test.shape[0],
+                        requested=record.compute_backend,
+                    )
+                    compute_backend = resolution.effective
+                    allow_gpu_fallback = resolution.fallback_allowed
+                    if resolution.fallback:
+                        logger.warning("ML experiment %s: %s", experiment_id, resolution.reason)
+                except ComputeUnavailableError as exc:
+                    self._fail_experiment(experiment_id, str(exc))
+                    return
 
             budget_started = perf_counter()
             budget = float(self._settings.ml_max_training_seconds)
@@ -380,7 +468,20 @@ class MLService:
                         raise ValueError(
                             f"Algorithm '{model.algorithm}' has no resolved parameters."
                         )
-                    bundle = self._engine.train_single(data, model.algorithm, params)
+                    bundle = self._engine.train_single(
+                        data,
+                        model.algorithm,
+                        params,
+                        compute_backend=compute_backend,
+                        allow_gpu_fallback=allow_gpu_fallback,
+                    )
+                    if bundle.extra.get("compute_note"):
+                        logger.warning(
+                            "Model %s (%s): %s",
+                            model.id,
+                            model.algorithm,
+                            bundle.extra["compute_note"],
+                        )
                     artifact_filename = self._artifacts.save_model(
                         experiment_id,
                         model.id,
@@ -432,6 +533,7 @@ class MLService:
                         error=None,
                         artifact_filename=artifact_filename,
                         completed_at=_utcnow(),
+                        compute_backend=bundle.compute_backend,
                     )
                     succeeded += 1
                 except Exception as exc:

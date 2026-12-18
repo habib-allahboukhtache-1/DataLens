@@ -31,7 +31,8 @@ CREATE TABLE IF NOT EXISTS ml_experiments (
     error                  TEXT,
     created_at             TEXT NOT NULL,
     started_at             TEXT,
-    completed_at           TEXT
+    completed_at           TEXT,
+    compute_backend        TEXT NOT NULL DEFAULT 'auto'
 );
 
 CREATE TABLE IF NOT EXISTS ml_models (
@@ -53,7 +54,8 @@ CREATE TABLE IF NOT EXISTS ml_models (
     error                   TEXT,
     artifact_filename       TEXT,
     created_at              TEXT NOT NULL,
-    completed_at            TEXT
+    completed_at            TEXT,
+    compute_backend         TEXT
 );
 
 CREATE INDEX IF NOT EXISTS idx_ml_experiments_created
@@ -68,6 +70,7 @@ _SETTABLE_EXPERIMENT_FIELDS = {
     "started_at",
     "completed_at",
     "split_summary_json",
+    "compute_backend",
 }
 _SETTABLE_MODEL_FIELDS = {
     "status",
@@ -82,6 +85,7 @@ _SETTABLE_MODEL_FIELDS = {
     "error",
     "artifact_filename",
     "completed_at",
+    "compute_backend",
 }
 
 
@@ -119,6 +123,21 @@ class MLRepository:
     def init(self) -> None:
         with self._connect() as conn:
             conn.executescript(_SCHEMA)
+            self._migrate(conn)
+
+    @staticmethod
+    def _migrate(conn: sqlite3.Connection) -> None:
+        """Add Phase 6 compute columns to databases created earlier."""
+        experiment_columns = {
+            row["name"] for row in conn.execute("PRAGMA table_info(ml_experiments)")
+        }
+        if "compute_backend" not in experiment_columns:
+            conn.execute(
+                "ALTER TABLE ml_experiments ADD COLUMN compute_backend TEXT NOT NULL DEFAULT 'auto'"
+            )
+        model_columns = {row["name"] for row in conn.execute("PRAGMA table_info(ml_models)")}
+        if "compute_backend" not in model_columns:
+            conn.execute("ALTER TABLE ml_models ADD COLUMN compute_backend TEXT")
 
     # ------------------------------------------------------------ experiments
     def create_experiment(
@@ -134,7 +153,7 @@ class MLRepository:
                 "feature_columns_json, split_config_json, preprocessing_config_json, "
                 "algorithms_json, split_summary_json, numeric_columns_json, "
                 "categorical_columns_json, status, error, created_at, started_at, "
-                "completed_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                "completed_at, compute_backend) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 (
                     experiment.id,
                     experiment.name,
@@ -159,6 +178,7 @@ class MLRepository:
                     experiment.created_at.isoformat(),
                     _iso(experiment.started_at),
                     _iso(experiment.completed_at),
+                    experiment.compute_backend,
                 ),
             )
             for position, model in enumerate(models):
@@ -250,6 +270,7 @@ class MLRepository:
             created_at=_parse_dt(row["created_at"]),
             started_at=_parse_dt(row["started_at"]),
             completed_at=_parse_dt(row["completed_at"]),
+            compute_backend=row["compute_backend"] or "auto",
         )
 
     # ----------------------------------------------------------------- models
@@ -297,7 +318,7 @@ class MLRepository:
                 "test_rows = NULL, metrics_json = NULL, classification_report_json = NULL, "
                 "confusion_matrix_json = NULL, classes_json = NULL, "
                 "error_distribution_json = NULL, error = NULL, artifact_filename = NULL, "
-                "completed_at = NULL WHERE experiment_id = ?",
+                "completed_at = NULL, compute_backend = NULL WHERE experiment_id = ?",
                 (experiment_id,),
             )
 
@@ -323,4 +344,5 @@ class MLRepository:
             artifact_filename=row["artifact_filename"],
             created_at=_parse_dt(row["created_at"]),
             completed_at=_parse_dt(row["completed_at"]),
+            compute_backend=row["compute_backend"],
         )

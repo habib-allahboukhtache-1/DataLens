@@ -26,6 +26,56 @@ _LOGISTIC_HAS_ALPHA = "alpha" in inspect.signature(LogisticRegression).parameter
 _SVC_SUPPORTS_PROBABILITY = "probability" in inspect.signature(SVC).parameters
 
 
+try:  # XGBoost is a core ML dependency but its absence must not break imports.
+    from xgboost import XGBClassifier as _XGBClassifierBase
+except (ImportError, OSError):  # pragma: no cover - optional at import time
+    _XGBClassifierBase = None  # type: ignore[assignment]
+
+
+if _XGBClassifierBase is not None:
+
+    class XGBLabelClassifier(_XGBClassifierBase):
+        """XGBClassifier that accepts arbitrary (string) class labels.
+
+        XGBoost requires labels encoded as 0..n-1. This subclass encodes in
+        ``fit`` and decodes in ``predict``; the parent's ``classes_`` property
+        is shadowed only after fitting, so XGBoost's own fit-time validation
+        still sees the encoded classes. Probability columns keep the sorted
+        class order. It is defined at module level so joblib can pickle it.
+        """
+
+        def fit(self, X, y, **kwargs):
+            import numpy as np
+
+            labels = np.unique(np.asarray(y, dtype=object))
+            mapping = {label: index for index, label in enumerate(labels.tolist())}
+            encoded = np.asarray([mapping[value] for value in np.asarray(y).tolist()])
+            result = super().fit(X, encoded, **kwargs)
+            self._label_classes = labels
+            return result
+
+        def predict(self, X, **kwargs):
+            import numpy as np
+
+            encoded = super().predict(X, **kwargs)
+            labels = getattr(self, "_label_classes", None)
+            if labels is None or kwargs.get("output_margin"):
+                return encoded
+            return labels[np.asarray(encoded, dtype=int)]
+
+        @property
+        def classes_(self):
+            import numpy as np
+
+            labels = getattr(self, "_label_classes", None)
+            if labels is not None:
+                return labels
+            return np.arange(getattr(self, "n_classes_", 0))
+
+else:  # pragma: no cover - only when XGBoost is not installed
+    XGBLabelClassifier = None  # type: ignore[assignment,misc]
+
+
 def build_estimator(
     task_type: str,
     algorithm: str,
@@ -85,13 +135,11 @@ def build_estimator(
                 warnings.simplefilter("ignore", FutureWarning)
                 return SVC(**svc_kwargs)
         if algorithm == "xgboost_classifier":
-            try:
-                from xgboost import XGBClassifier
-            except ImportError as exc:  # pragma: no cover - core dependency
+            if XGBLabelClassifier is None:  # pragma: no cover - core dependency
                 raise ValueError(
                     "XGBoost is not installed; install the backend ML dependencies."
-                ) from exc
-            return XGBClassifier(
+                )
+            return XGBLabelClassifier(
                 n_estimators=int(params["n_estimators"]),
                 max_depth=int(params["max_depth"]),
                 learning_rate=float(params["learning_rate"]),

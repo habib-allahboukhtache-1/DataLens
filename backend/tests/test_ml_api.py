@@ -25,6 +25,7 @@ CLASSIFICATION_ALGORITHMS = [
     "random_forest_classifier",
     "knn_classifier",
     "svc_classifier",
+    "xgboost_classifier",
 ]
 REGRESSION_ALGORITHMS = [
     "linear_regression",
@@ -33,6 +34,7 @@ REGRESSION_ALGORITHMS = [
     "random_forest_regressor",
     "knn_regressor",
     "svr_regressor",
+    "xgboost_regressor",
 ]
 
 

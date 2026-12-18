@@ -40,6 +40,8 @@ class ModelOut(BaseModel):
     artifact_filename: str | None = None
     created_at: datetime | None = None
     completed_at: datetime | None = None
+    # Backend that actually fitted the model ("cpu" | "gpu"), once trained.
+    compute_backend: str | None = None
 
 
 class ExperimentSummary(BaseModel):
@@ -56,6 +58,8 @@ class ExperimentSummary(BaseModel):
     model_count: int = 0
     succeeded_models: int = 0
     failed_models: int = 0
+    # Requested compute preference for this experiment ("auto" | "cpu" | "gpu").
+    compute_backend: str = "auto"
 
 
 class ExperimentDetail(ExperimentSummary):
@@ -74,6 +78,7 @@ class ModelStatusOut(BaseModel):
     status: str
     duration_ms: float | None = None
     error: str | None = None
+    compute_backend: str | None = None
 
 
 class ExperimentStatus(BaseModel):
@@ -168,6 +173,7 @@ def to_model_out(record: MLModelRecord) -> ModelOut:
         artifact_filename=record.artifact_filename,
         created_at=record.created_at,
         completed_at=record.completed_at,
+        compute_backend=record.compute_backend,
     )
 
 
@@ -190,6 +196,7 @@ def to_experiment_summary(
         model_count=len(models),
         succeeded_models=succeeded,
         failed_models=failed,
+        compute_backend=record.compute_backend,
     )
 
 

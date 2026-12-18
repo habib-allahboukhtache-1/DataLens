@@ -37,6 +37,8 @@ class MLExperimentRecord:
     created_at: datetime | None = None
     started_at: datetime | None = None
     completed_at: datetime | None = None
+    # Requested compute preference ("auto" | "cpu" | "gpu").
+    compute_backend: str = "auto"
 
 
 @dataclass
@@ -58,6 +60,8 @@ class MLModelRecord:
     confusion_matrix: dict[str, Any] | None = None
     classes: list[str] | None = None
     error_distribution: dict[str, Any] | None = None
+    # Backend that actually fitted this model ("cpu" | "gpu"), once known.
+    compute_backend: str | None = None
     error: str | None = None
     artifact_filename: str | None = None
     created_at: datetime | None = None
