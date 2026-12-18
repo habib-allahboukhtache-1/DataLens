@@ -49,6 +49,15 @@ def test_detect_cpu_reports_real_values():
     assert cpu.logical_cores is None or cpu.logical_cores >= 1
 
 
+def test_detect_cpu_works_on_posix(monkeypatch):
+    """Regression: importing winreg on Linux raised ModuleNotFoundError and
+    broke profiling in the Linux containers."""
+    monkeypatch.setattr(hardware.os, "name", "posix")
+    cpu = detect_cpu()
+    assert cpu.name
+    assert hardware._windows_cpu_name() is None
+
+
 def test_detect_gpu_without_nvidia_smi(monkeypatch):
     monkeypatch.setattr(hardware.shutil, "which", lambda _: None)
     gpu = detect_gpu()

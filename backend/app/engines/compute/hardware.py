@@ -53,6 +53,8 @@ def _run_nvidia_smi(argument: list[str], timeout: float = 5.0) -> str | None:
 
 
 def _windows_cpu_name() -> str | None:
+    if os.name != "nt":
+        return None
     try:
         import winreg  # type: ignore[import-not-found]
 
@@ -62,7 +64,7 @@ def _windows_cpu_name() -> str | None:
         ) as key:
             value, _ = winreg.QueryValueEx(key, "ProcessorNameString")
             return str(value).strip() or None
-    except OSError:
+    except (OSError, ImportError):
         return None
 
 
