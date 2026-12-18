@@ -24,6 +24,13 @@ full-stack application:
   backend recording, CPU fallback, a compute settings page and a reproducible
   CPU-vs-GPU benchmark dashboard. See [docs/gpu-setup.md](docs/gpu-setup.md)
   and [docs/benchmarks.md](docs/benchmarks.md).
+- **AI Assistant** — a dataset-aware copilot with persistent conversations and
+  streaming answers. It is provider-agnostic (OpenAI-compatible endpoints,
+  local Ollama, Google Gemini), grounds every number in validated read-only
+  tools over the real profiling/cleaning/ML engines, can recommend cleaning
+  operations (which are only ever *preloaded* into the Cleaning Studio for
+  review), and never modifies data on its own. See
+  [docs/assistant-plan.md](docs/assistant-plan.md).
 
 ## Stack
 
@@ -35,8 +42,10 @@ full-stack application:
 
 CPU execution is always available and fully supported. GPU acceleration is
 optional (see [docs/gpu-setup.md](docs/gpu-setup.md)); RAPIDS cuDF/cuML are not
-used because they have no Windows wheels. No LLM dependencies are used, and the
-ML Laboratory trains classical estimators only (no deep learning).
+used because they have no Windows wheels. The AI Assistant talks to external or
+local LLM providers over plain HTTP (`httpx`) - no vendor SDKs and no paid API
+requirement when a local Ollama server is available. The ML Laboratory trains
+classical estimators only (no deep learning).
 
 ## Prerequisites
 
