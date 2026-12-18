@@ -1,4 +1,4 @@
-# Architecture (v0.6 — GPU acceleration & performance engineering)
+# Architecture (v0.7 — AI data assistant)
 
 ## Overview
 
@@ -19,10 +19,10 @@ data-workbench/
 | `app/api/` | HTTP routes only; thin controllers delegating to services |
 | `app/core/` | Settings (env), logging, error handling (`ApiError` → `{detail, code}`) |
 | `app/schemas/` | Pydantic request/response models (`dataset.py`, `profiling.py`, `cleaning.py`, `ml.py`) |
-| `app/services/` | Use-case orchestration: upload/storage/preview, profiling, cleaning validate/preview/apply, ML validation/training/results/predictions (`ml_service.py`, `ml_artifacts.py`), compute settings/benchmarks (`compute_service.py`) |
-| `app/repositories/` | SQLite persistence of dataset metadata, cleaning pipelines, ML experiments/models and compute settings/benchmarks (with in-place migration) |
-| `app/models/` | Framework-independent domain dataclasses (`DatasetRecord`, `CleaningPipelineRecord`, `MLExperimentRecord`, `MLModelRecord`, `ComputeSettingsRecord`, `BenchmarkRecord`) |
-| `app/engines/` | Compute engines: `preview.py`, `profiling/`, `cleaning/`, `ml/`, `compute/` |
+| `app/services/` | Use-case orchestration: upload/storage/preview, profiling, cleaning validate/preview/apply, ML validation/training/results/predictions (`ml_service.py`, `ml_artifacts.py`), compute settings/benchmarks (`compute_service.py`), assistant providers/conversations/chat (`assistant_service.py`, `assistant_secrets.py`) |
+| `app/repositories/` | SQLite persistence of dataset metadata, cleaning pipelines, ML experiments/models, compute settings/benchmarks and assistant conversations/messages/settings (with in-place migration) |
+| `app/models/` | Framework-independent domain dataclasses (`DatasetRecord`, `CleaningPipelineRecord`, `MLExperimentRecord`, `MLModelRecord`, `ComputeSettingsRecord`, `BenchmarkRecord`, `ConversationRecord`, `MessageRecord`, `AssistantSettingsRecord`) |
+| `app/engines/` | Compute engines: `preview.py`, `profiling/`, `cleaning/`, `ml/`, `compute/`, `assistant/` |
 
 Upload invariants (see `services/storage.py` / `dataset_service.py`):
 
