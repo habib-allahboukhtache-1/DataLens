@@ -41,10 +41,11 @@ DEFAULT_BASE_URLS: dict[str, str] = {
     "gemini": "https://generativelanguage.googleapis.com/v1beta",
 }
 
+# Model line-ups change often: only stable local/self-hosted defaults are
+# suggested. Gemini model ids are chosen by the user from AI Studio.
 DEFAULT_MODELS: dict[str, str] = {
-    "openai_compatible": "gpt-4o-mini",
+    "openai_compatible": "",
     "ollama": "qwen3:8b",
-    "gemini": "gemini-2.0-flash",
 }
 
 
@@ -78,7 +79,7 @@ def provider_infos() -> list[ProviderInfo]:
             requires_api_key=True,
             supports_streaming=True,
             default_base_url=DEFAULT_BASE_URLS["gemini"],
-            default_model=DEFAULT_MODELS["gemini"],
+            default_model=None,
         ),
     ]
 
@@ -372,10 +373,18 @@ class GeminiProvider(_HTTPProvider):
         return payload
 
     def _url(self, action: str, stream: bool) -> str:
-        suffix = f":{action}?key={self.config.api_key}"
+        # The key travels in the x-goog-api-key header, never the URL, so it
+        # cannot leak into request logs.
+        suffix = f":{action}"
         if stream:
-            suffix += "&alt=sse"
+            suffix += "?alt=sse"
         return f"{self.base_url}/models/{self.model}{suffix}"
+
+    def _headers(self) -> dict[str, str]:
+        return {
+            "Content-Type": "application/json",
+            "x-goog-api-key": self.config.api_key or "",
+        }
 
     @staticmethod
     def _extract_text(body: dict[str, Any]) -> str:
@@ -392,7 +401,7 @@ class GeminiProvider(_HTTPProvider):
             "POST",
             self._url("generateContent", stream=False),
             json=self._payload(messages),
-            headers={"Content-Type": "application/json"},
+            headers=self._headers(),
         )
         _raise_for_status(response, self.name)
         body = _parse_json(response, self.name)
@@ -414,7 +423,7 @@ class GeminiProvider(_HTTPProvider):
         for line in self._stream_lines(
             self._url("streamGenerateContent", stream=True),
             self._payload(messages),
-            {"Content-Type": "application/json"},
+            self._headers(),
         ):
             if not line or not line.startswith("data:"):
                 continue

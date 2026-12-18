@@ -155,7 +155,7 @@ export function AssistantProviderSettings() {
               <Input
                 id="assistant-model"
                 value={model}
-                placeholder={providerInfo?.default_model ?? "e.g. qwen3:8b"}
+                placeholder={providerInfo?.default_model || "Model id from the provider"}
                 onChange={(event) => {
                   setDraftModel(event.target.value);
                   setSaved(false);

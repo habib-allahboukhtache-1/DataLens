@@ -195,6 +195,7 @@ def test_gemini_chat_maps_roles_and_system_instruction():
 
     def handler(request: httpx.Request) -> httpx.Response:
         seen["url"] = str(request.url)
+        seen["key_header"] = request.headers.get("x-goog-api-key")
         seen["payload"] = json.loads(request.content)
         return httpx.Response(
             200,
@@ -216,7 +217,9 @@ def test_gemini_chat_maps_roles_and_system_instruction():
     response = provider.chat(messages)
     assert response.text == "gemini says hi"
     assert "/models/gemini-test:generateContent" in seen["url"]
-    assert f"key={SECRET}" in seen["url"]
+    # The key must never appear in the URL (it would end up in request logs).
+    assert SECRET not in seen["url"]
+    assert seen["key_header"] == SECRET
     payload = seen["payload"]
     assert payload["systemInstruction"]["parts"][0]["text"] == "be nice"
     assert [item["role"] for item in payload["contents"]] == ["user", "model", "user"]

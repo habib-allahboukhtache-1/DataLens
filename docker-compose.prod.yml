@@ -1,0 +1,84 @@
+# Production deployment for a single VM (ARM64 or x86_64).
+#
+#   cp .env.production.example .env   # then edit the domain/e-mail/values
+#   docker compose -f docker-compose.prod.yml up -d --build
+#
+# Only Caddy publishes ports (80/443). The frontend proxies /api to the backend
+# over the internal network, so neither the backend nor the database is exposed.
+name: dataworkbench
+
+services:
+  backend:
+    build:
+      context: ./backend
+    image: dataworkbench-backend:prod
+    environment:
+      DEBUG: "false"
+      # Same-origin proxy deployment: the browser only talks to Caddy.
+      CORS_ORIGINS: ${CORS_ORIGINS:-https://your-subdomain.duckdns.org}
+      TRUSTED_HOSTS: ${TRUSTED_HOSTS:-your-subdomain.duckdns.org}
+      AUTH_REQUIRED: "true"
+      AUTH_COOKIE_SECURE: "true"
+      AUTH_SESSION_TTL_HOURS: ${AUTH_SESSION_TTL_HOURS:-168}
+      COMPUTE_BACKEND: ${COMPUTE_BACKEND:-auto}
+      COMPUTE_FALLBACK_TO_CPU: "true"
+      GPU_MIN_ROWS: ${GPU_MIN_ROWS:-20000}
+      ASSISTANT_ALLOW_PRIVATE_PROVIDER_URLS: "false"
+      ASSISTANT_TIMEOUT_SECONDS: ${ASSISTANT_TIMEOUT_SECONDS:-60}
+      # Optional: supply the LLM key through the environment instead of the UI.
+      ASSISTANT_API_KEY: ${ASSISTANT_API_KEY:-}
+    volumes:
+      - dataworkbench-data:/data
+    restart: unless-stopped
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health', timeout=4).status == 200 else 1)",
+        ]
+      interval: 30s
+      timeout: 5s
+      start_period: 30s
+      retries: 3
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        BACKEND_INTERNAL_URL: http://backend:8000
+        NEXT_PUBLIC_API_BASE_URL: ""
+    image: dataworkbench-frontend:prod
+    environment:
+      NODE_ENV: production
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:3000/"]
+      interval: 30s
+      timeout: 5s
+      start_period: 20s
+      retries: 3
+
+  caddy:
+    image: caddy:2-alpine
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      frontend:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  dataworkbench-data:
+  caddy-data:
+  caddy-config:
