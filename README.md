@@ -13,21 +13,30 @@ full-stack application:
   effects plus limited row samples, and apply it to generate a **new** cleaned
   dataset. The source dataset and its file are never modified.
 - **ML Laboratory** — configure classification or regression experiments
-  through a six-step wizard, train up to six scikit-learn algorithms on CPU,
+  through a six-step wizard, train up to six scikit-learn/XGBoost algorithms,
   compare them on held-out test metrics, inspect the confusion matrix and
   paginated predictions, and run inference with saved model pipelines.
   Preprocessing is fitted on the training split only. See
   [docs/architecture.md](docs/architecture.md).
+- **GPU acceleration & benchmarks** — optional CUDA acceleration detected at
+  runtime (never required): XGBoost gradient boosting and the Pearson
+  correlation kernel run on the GPU when available, with explicit per-model
+  backend recording, CPU fallback, a compute settings page and a reproducible
+  CPU-vs-GPU benchmark dashboard. See [docs/gpu-setup.md](docs/gpu-setup.md)
+  and [docs/benchmarks.md](docs/benchmarks.md).
 
 ## Stack
 
 | Layer | Technology |
 |---|---|
 | Frontend | Next.js 15 (App Router), TypeScript, Tailwind CSS v4, shadcn-style components, TanStack Query, Apache ECharts |
-| Backend | Python ≥3.11, FastAPI, Pydantic v2, Polars (CPU), DuckDB (duplicate-row detection), scikit-learn, NumPy, Joblib, SQLite |
+| Backend | Python ≥3.11, FastAPI, Pydantic v2, Polars (CPU), DuckDB (duplicate-row detection), scikit-learn, XGBoost, NumPy, Joblib, SQLite |
+| Optional GPU | CuPy + CUDA-enabled XGBoost (NVIDIA driver only, no CUDA toolkit required) |
 
-Everything runs on CPU. No GPU/CUDA/RAPIDS or LLM dependencies are used; the
-ML Laboratory trains classical scikit-learn estimators only (no deep learning).
+CPU execution is always available and fully supported. GPU acceleration is
+optional (see [docs/gpu-setup.md](docs/gpu-setup.md)); RAPIDS cuDF/cuML are not
+used because they have no Windows wheels. No LLM dependencies are used, and the
+ML Laboratory trains classical estimators only (no deep learning).
 
 ## Prerequisites
 
