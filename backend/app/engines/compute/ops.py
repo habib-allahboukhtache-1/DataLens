@@ -142,22 +142,29 @@ def pearson_correlation_matrix(
 
     if backend == "gpu":
         cupy = _cupy()
-        transfer_start = time.perf_counter()
-        gpu_values = cupy.asarray(values)
-        gpu_valid = cupy.asarray(valid)
-        cupy.cuda.Stream.null.synchronize()
-        transfer_ms = (time.perf_counter() - transfer_start) * 1000
-        execution_start = time.perf_counter()
-        counts, sums_i, cross, squares_i = _accumulate(
-            cupy, gpu_values, gpu_valid, chunk_rows
-        )
-        matrix = _finalize(cupy, counts, sums_i, cross, squares_i, min_observations)
-        cupy.cuda.Stream.null.synchronize()
-        execution_ms = (time.perf_counter() - execution_start) * 1000
-        back_start = time.perf_counter()
-        host_matrix = cupy.asnumpy(matrix)
-        transfer_ms += (time.perf_counter() - back_start) * 1000
-        device_name = cupy.cuda.runtime.getDeviceProperties(0)["name"].decode()
+        try:
+            transfer_start = time.perf_counter()
+            gpu_values = cupy.asarray(values)
+            gpu_valid = cupy.asarray(valid)
+            cupy.cuda.Stream.null.synchronize()
+            transfer_ms = (time.perf_counter() - transfer_start) * 1000
+            execution_start = time.perf_counter()
+            counts, sums_i, cross, squares_i = _accumulate(
+                cupy, gpu_values, gpu_valid, chunk_rows
+            )
+            matrix = _finalize(cupy, counts, sums_i, cross, squares_i, min_observations)
+            cupy.cuda.Stream.null.synchronize()
+            execution_ms = (time.perf_counter() - execution_start) * 1000
+            back_start = time.perf_counter()
+            host_matrix = cupy.asnumpy(matrix)
+            transfer_ms += (time.perf_counter() - back_start) * 1000
+            device_name = cupy.cuda.runtime.getDeviceProperties(0)["name"].decode()
+        except ComputeUnavailableError:
+            raise
+        except Exception as exc:
+            raise ComputeUnavailableError(
+                f"GPU execution failed ({exc.__class__.__name__}). Retry on CPU."
+            ) from exc
         return CorrelationOutcome(
             matrix=_to_python(host_matrix),
             backend="gpu",
