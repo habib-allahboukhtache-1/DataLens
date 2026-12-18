@@ -174,7 +174,7 @@ def test_expired_sessions_are_rejected_and_deleted(tmp_path):
 
         token_hash = hashlib.sha256(token.encode()).hexdigest()
         past = datetime.now(UTC) - timedelta(hours=1)
-        with repository._connect() as conn:  # noqa: SLF001 - test manipulates storage
+        with repository._connect() as conn:
             conn.execute(
                 "UPDATE auth_sessions SET expires_at = ? WHERE token_hash = ?",
                 (past.isoformat(), token_hash),
@@ -189,7 +189,7 @@ def test_tokens_are_stored_hashed(tmp_path):
         setup_owner(client)
         token = client.cookies.get("dw_session")
     repository = AuthRepository(settings.database_path)
-    with repository._connect() as conn:  # noqa: SLF001 - inspecting storage
+    with repository._connect() as conn:
         rows = conn.execute("SELECT token_hash FROM auth_sessions").fetchall()
         user = conn.execute("SELECT password_hash FROM auth_users").fetchone()
     assert rows and all(row["token_hash"] != token for row in rows)
