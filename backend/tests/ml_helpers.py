@@ -17,6 +17,8 @@ def make_settings(tmp_path: Path, **overrides: Any) -> Settings:
         "ml_artifacts_dir": tmp_path / "storage" / "ml_artifacts",
         "dataset_cache_dir": tmp_path / "storage" / "cache",
         "assistant_secrets_path": tmp_path / "data" / "assistant_secrets.json",
+        # Tests build local-only apps; authentication has its own suite.
+        "auth_required": False,
         "max_upload_bytes": 1024 * 1024,
     }
     values.update(overrides)
