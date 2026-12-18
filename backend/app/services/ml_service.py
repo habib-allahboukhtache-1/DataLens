@@ -670,6 +670,7 @@ class MLService:
                     train_rows=model.train_rows,
                     test_rows=model.test_rows,
                     error=model.error,
+                    compute_backend=model.compute_backend,
                 )
             )
         metric_spec = next(

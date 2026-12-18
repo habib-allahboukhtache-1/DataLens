@@ -110,6 +110,7 @@ class ComparisonRow(BaseModel):
     train_rows: int | None = None
     test_rows: int | None = None
     error: str | None = None
+    compute_backend: str | None = None
 
 
 class ExperimentResults(BaseModel):
