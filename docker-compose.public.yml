@@ -1,0 +1,73 @@
+# Card-free public deployment: DataWorkbench runs on this PC and is exposed
+# through a free Cloudflare quick tunnel (no account, no card, HTTPS).
+#
+#   powershell -File deploy/start-public.ps1     # start + print the public URL
+#   powershell -File deploy/stop-public.ps1      # stop
+#
+# The tunnel URL is random per start. The PC must stay on for the site to stay
+# up; data lives in the named volume below.
+name: dataworkbench-public
+
+services:
+  backend:
+    build:
+      context: ./backend
+    image: dataworkbench-backend:prod
+    environment:
+      DEBUG: "false"
+      AUTH_REQUIRED: "true"
+      # The browser reaches the app over HTTPS (tunnel), so Secure cookies work.
+      AUTH_COOKIE_SECURE: "true"
+      # Set by deploy/start-public.ps1 to the current tunnel URL.
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000}
+      # The tunnel host name changes per start; host checking is documented.
+      TRUSTED_HOSTS: ${TRUSTED_HOSTS:-*}
+      COMPUTE_BACKEND: ${COMPUTE_BACKEND:-auto}
+      COMPUTE_FALLBACK_TO_CPU: "true"
+      GPU_MIN_ROWS: ${GPU_MIN_ROWS:-20000}
+      # Ollama may run on this same PC (localhost provider URLs are legitimate).
+      ASSISTANT_ALLOW_PRIVATE_PROVIDER_URLS: "true"
+      ASSISTANT_TIMEOUT_SECONDS: ${ASSISTANT_TIMEOUT_SECONDS:-60}
+      ASSISTANT_API_KEY: ${ASSISTANT_API_KEY:-}
+      MAX_UPLOAD_BYTES: ${MAX_UPLOAD_BYTES:-52428800}
+    volumes:
+      - dataworkbench-data:/data
+    restart: unless-stopped
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health', timeout=4).status == 200 else 1)",
+        ]
+      interval: 30s
+      timeout: 5s
+      start_period: 30s
+      retries: 3
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        BACKEND_INTERNAL_URL: http://backend:8000
+        NEXT_PUBLIC_API_BASE_URL: ""
+    image: dataworkbench-frontend:prod
+    environment:
+      NODE_ENV: production
+    ports:
+      # The tunnel connects to this port on the PC.
+      - "${FRONTEND_PORT:-3000}:3000"
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:3000/"]
+      interval: 30s
+      timeout: 5s
+      start_period: 20s
+      retries: 3
+
+volumes:
+  dataworkbench-data:
