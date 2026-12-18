@@ -9,6 +9,7 @@ FastAPI, so an alternative compute engine could implement the same contract.
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from app.engines.csv import scan_dataset_csv
 from app.engines.profiling.column_profiler import profile_column
@@ -21,6 +22,9 @@ from app.engines.profiling.schemas import (
     QualityReport,
 )
 
+if TYPE_CHECKING:  # pragma: no cover - typing only
+    from app.services.dataset_cache import DatasetFrameCache
+
 
 @dataclass(frozen=True)
 class ComputedProfile:
@@ -32,6 +36,9 @@ class ComputedProfile:
 class PolarsDatasetProfiler:
     """Profiling engine contract: compute(dataset_id, path, file_size_bytes)."""
 
+    def __init__(self, frame_cache: "DatasetFrameCache | None" = None) -> None:
+        self._frame_cache = frame_cache
+
     def compute(
         self,
         dataset_id: str,
@@ -40,7 +47,11 @@ class PolarsDatasetProfiler:
         compute: str = "cpu",
         min_gpu_rows: int = 20_000,
     ) -> ComputedProfile:
-        df = scan_dataset_csv(path).collect()
+        df = (
+            self._frame_cache.read(path)
+            if self._frame_cache is not None
+            else scan_dataset_csv(path).collect()
+        )
         columns = [profile_column(df[name], name) for name in df.columns]
         # Reuse the parsed frame instead of re-reading the CSV through DuckDB.
         duplicate_rows = count_duplicate_rows(df)

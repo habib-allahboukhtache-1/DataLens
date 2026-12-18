@@ -36,6 +36,10 @@ class Settings(BaseSettings):
     max_upload_bytes: int = 50 * 1024 * 1024  # 50 MiB
     allowed_extensions: tuple[str, ...] = (".csv",)
 
+    # Internal Parquet read cache for repeated full-dataset parses.
+    dataset_cache_enabled: bool = True
+    dataset_cache_dir: Path = BACKEND_DIR / "storage" / "cache"
+
     # Preview pagination hard cap (rows returned per request).
     max_preview_limit: int = 500
 

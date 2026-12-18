@@ -35,6 +35,7 @@ from app.engines.preview import PreviewEngine
 from app.models.dataset import ColumnInfo, DatasetRecord
 from app.models.pipeline import CleaningPipelineRecord
 from app.repositories.dataset_repository import DatasetRepository
+from app.services.dataset_cache import DatasetFrameCache
 from app.services.storage import DatasetStorage, sanitize_display_filename
 
 logger = logging.getLogger("dataworkbench.cleaning")
@@ -48,12 +49,14 @@ class CleaningService:
         storage: DatasetStorage,
         engine: PolarsCleaningEngine,
         preview_engine: PreviewEngine,
+        frame_cache: DatasetFrameCache | None = None,
     ) -> None:
         self._settings = settings
         self._repo = repository
         self._storage = storage
         self._engine = engine
         self._preview_engine = preview_engine
+        self._frame_cache = frame_cache
 
     # --------------------------------------------------------------- internals
     def _load_frame(self, dataset_id: str) -> tuple[DatasetRecord, Path, pl.DataFrame]:
@@ -67,7 +70,11 @@ class CleaningService:
         if not path.is_file():
             raise ApiError(404, "dataset_file_missing", "Dataset file is missing.")
         try:
-            df = scan_dataset_csv(path).collect()
+            df = (
+                self._frame_cache.read(path)
+                if self._frame_cache is not None
+                else scan_dataset_csv(path).collect()
+            )
         except Exception as exc:
             logger.exception("Cleaning could not read dataset %s", dataset_id)
             raise ApiError(

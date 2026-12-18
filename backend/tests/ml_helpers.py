@@ -15,6 +15,7 @@ def make_settings(tmp_path: Path, **overrides: Any) -> Settings:
         "database_path": tmp_path / "data" / "test.db",
         "datasets_dir": tmp_path / "storage" / "datasets",
         "ml_artifacts_dir": tmp_path / "storage" / "ml_artifacts",
+        "dataset_cache_dir": tmp_path / "storage" / "cache",
         "max_upload_bytes": 1024 * 1024,
     }
     values.update(overrides)

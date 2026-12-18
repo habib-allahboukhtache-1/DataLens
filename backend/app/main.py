@@ -6,6 +6,7 @@ Run locally with::
 """
 
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -23,6 +24,7 @@ from app.repositories.dataset_repository import DatasetRepository
 from app.repositories.ml_repository import MLRepository
 from app.services.cleaning_service import CleaningService
 from app.services.compute_service import ComputeService
+from app.services.dataset_cache import DatasetFrameCache
 from app.services.dataset_service import DatasetService
 from app.services.ml_artifacts import MLArtifactStore
 from app.services.ml_service import MLService
@@ -38,6 +40,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     repository.init()
     storage = DatasetStorage(settings.datasets_dir)
     preview_engine = PolarsPreviewEngine()
+    frame_cache = DatasetFrameCache(
+        settings.dataset_cache_dir, enabled=settings.dataset_cache_enabled
+    )
+    # Drop cache entries whose source dataset is gone.
+    frame_cache.prune({Path(record.stored_filename).stem for record in repository.list_all()})
     compute_repository = ComputeRepository(settings.database_path)
     compute_repository.init()
     compute_service = ComputeService(settings=settings, repository=compute_repository)
@@ -51,7 +58,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         settings=settings,
         repository=repository,
         storage=storage,
-        profiler=PolarsDatasetProfiler(),
+        profiler=PolarsDatasetProfiler(frame_cache=frame_cache),
         compute_service=compute_service,
     )
     cleaning_service = CleaningService(
@@ -60,6 +67,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         storage=storage,
         engine=PolarsCleaningEngine(),
         preview_engine=preview_engine,
+        frame_cache=frame_cache,
     )
     ml_repository = MLRepository(settings.database_path)
     ml_repository.init()
@@ -72,6 +80,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         artifacts=ml_artifacts,
         engine=MLExperimentEngine(settings),
         compute_service=compute_service,
+        frame_cache=frame_cache,
     )
 
     @asynccontextmanager

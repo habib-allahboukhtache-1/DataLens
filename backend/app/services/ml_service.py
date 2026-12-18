@@ -73,6 +73,7 @@ from app.schemas.ml import (
     to_model_out,
 )
 from app.services.compute_service import ComputeService
+from app.services.dataset_cache import DatasetFrameCache
 from app.services.ml_artifacts import ArtifactError, MLArtifactStore
 from app.services.storage import DatasetStorage
 
@@ -111,6 +112,7 @@ class MLService:
         artifacts: MLArtifactStore,
         engine: MLExperimentEngine,
         compute_service: ComputeService | None = None,
+        frame_cache: DatasetFrameCache | None = None,
     ) -> None:
         self._settings = settings
         self._datasets = dataset_repository
@@ -119,6 +121,7 @@ class MLService:
         self._artifacts = artifacts
         self._engine = engine
         self._compute = compute_service
+        self._frame_cache = frame_cache
 
     # ---------------------------------------------------------------- catalog
     def get_catalog(self) -> MLCatalogResponse:
@@ -140,7 +143,11 @@ class MLService:
                 404, "dataset_file_missing", "The dataset file is missing from storage."
             )
         try:
-            df = scan_dataset_csv(path).collect()
+            df = (
+                self._frame_cache.read(path)
+                if self._frame_cache is not None
+                else scan_dataset_csv(path).collect()
+            )
         except Exception as exc:
             logger.exception("ML could not read dataset %s", dataset_id)
             raise ApiError(
