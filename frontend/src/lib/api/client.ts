@@ -95,6 +95,27 @@ export async function apiPost<T>(
   return (await response.json()) as T;
 }
 
+export async function apiPut<T>(
+  path: string,
+  body: unknown,
+  signal?: AbortSignal,
+): Promise<T> {
+  let response: Response;
+  try {
+    response = await fetch(apiUrl(path), {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+      signal,
+    });
+  } catch (err) {
+    if (err instanceof DOMException && err.name === "AbortError") throw err;
+    throw new ApiError(0, "network_error", "Could not reach the backend API. Is it running?");
+  }
+  if (!response.ok) throw await parseError(response);
+  return (await response.json()) as T;
+}
+
 /**
  * Upload a CSV with progress reporting (fetch cannot report upload progress,
  * so this uses XMLHttpRequest). Resolves with the created dataset.
