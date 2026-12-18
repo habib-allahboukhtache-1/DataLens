@@ -43,10 +43,13 @@ start unauthenticated. `GET /api/v1/auth/status` reports which mode is active.
 
 ### Known authentication limitations
 
-- No MFA, no self-service password reset (delete `auth_users`/`auth_sessions`
-  rows to recover a lost account on a local install), no persistent account
-  lockout beyond the in-memory limiter.
-- Single owner: there are no per-user permissions or sharing controls.
+- No MFA, no e-mail verification, no self-service password reset (delete
+  `auth_users`/`auth_sessions` rows to recover a lost account on a local
+  install), no persistent account lockout beyond the in-memory limiter.
+- No sharing or per-resource permissions: an account either owns a resource or
+  cannot see it. The admin has no override over members' data.
+- Open registration is the default; set `ALLOW_REGISTRATION=false` on a private
+  deployment.
 
 ## Secrets
 
@@ -120,10 +123,19 @@ start unauthenticated. `GET /api/v1/auth/status` reports which mode is active.
   UUID paths under the artifact store, never from user-supplied bytes. Treat
   the artifact directory as trusted application state.
 
+## Database
+
+SQLite (default) or PostgreSQL through `DATABASE_URL` (see
+[deployment.md](deployment.md)). The PostgreSQL adapter in
+`app/core/database.py` keeps SQLite-compatible semantics; connection strings
+are read from the environment only and never returned by the API.
+
 ## Deployment assumptions
 
-- One backend instance with a persistent volume (SQLite). Horizontal scaling
-  would break sessions/rate limits/caches and is not supported.
+- One backend instance. With SQLite this requires a persistent volume;
+  PostgreSQL removes the database from the container disk but sessions, rate
+  limits and caches still assume a single instance, so horizontal scaling is
+  not supported.
 - TLS terminates at a reverse proxy (or platform); set `AUTH_COOKIE_SECURE=true`
   in production.
 - The application is meant for a trusted operator network. There is no
