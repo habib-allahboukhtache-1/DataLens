@@ -9,6 +9,7 @@ import { ErrorState } from "@/components/feedback/states";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { validateMlExperiment, type MLCatalogResponse, type TaskType, type ValidationResponse } from "@/lib/api/ml";
+import { useComputeCapabilities } from "@/lib/hooks/use-compute";
 import { useDatasets, useDataset } from "@/lib/hooks/use-datasets";
 import { useCreateMlExperiment, useMlCatalog } from "@/lib/hooks/use-ml";
 import { TASK_META } from "@/lib/ml";
@@ -16,6 +17,7 @@ import {
   WIZARD_STEPS,
   buildExperimentPayload,
   defaultAlgorithmParams,
+  gpuCapableAlgorithms,
   initialWizardState,
   missingPrerequisites,
   stepIndex,
@@ -23,6 +25,7 @@ import {
   type WizardStepId,
 } from "@/lib/ml-wizard";
 
+import { ComputeBackendField } from "../compute-backend-field";
 import { StepDataset } from "./step-dataset";
 import { StepModels } from "./step-models";
 import { StepPreprocessing } from "./step-preprocessing";
@@ -108,6 +111,7 @@ function WizardForm({
 
   const datasetsQuery = useDatasets();
   const datasetQuery = useDataset(state.datasetId);
+  const computeCapabilities = useComputeCapabilities();
   const datasets = datasetsQuery.data ?? [];
   const datasetDetail = datasetQuery.data;
   const datasetName = datasets.find((item) => item.id === state.datasetId)?.original_filename;
@@ -394,22 +398,37 @@ function WizardForm({
           ) : null}
 
           {step === "models" ? (
-            <StepModels
-              catalog={catalog}
-              taskType={state.taskType}
-              selectedAlgorithms={state.selectedAlgorithms}
-              algorithmParams={state.algorithmParams}
-              onToggle={toggleAlgorithm}
-              onParamChange={changeParam}
-              onClear={() =>
-                updateState((previous) => ({
-                  ...previous,
-                  selectedAlgorithms: [],
-                  algorithmParams: {},
-                }))
-              }
-              maxModels={catalog.limits.max_models_per_experiment}
-            />
+            <div className="space-y-6">
+              <ComputeBackendField
+                value={state.computeBackend}
+                onChange={(computeBackend) =>
+                  updateState((previous) => ({ ...previous, computeBackend }))
+                }
+                capabilities={computeCapabilities.data}
+                capabilitiesLoading={computeCapabilities.isPending}
+                gpuCapableAlgorithms={gpuCapableAlgorithms(
+                  catalog,
+                  state.taskType,
+                  state.selectedAlgorithms,
+                )}
+              />
+              <StepModels
+                catalog={catalog}
+                taskType={state.taskType}
+                selectedAlgorithms={state.selectedAlgorithms}
+                algorithmParams={state.algorithmParams}
+                onToggle={toggleAlgorithm}
+                onParamChange={changeParam}
+                onClear={() =>
+                  updateState((previous) => ({
+                    ...previous,
+                    selectedAlgorithms: [],
+                    algorithmParams: {},
+                  }))
+                }
+                maxModels={catalog.limits.max_models_per_experiment}
+              />
+            </div>
           ) : null}
 
           {step === "review" ? (

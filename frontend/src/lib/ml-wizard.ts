@@ -1,6 +1,7 @@
 import type {
   AlgorithmSpec,
   ExperimentConfigPayload,
+  MLComputeBackend,
   MLDefaults,
   MLCatalogResponse,
   PreprocessingConfig,
@@ -54,6 +55,7 @@ export interface WizardState {
   preprocessing: PreprocessingConfig;
   selectedAlgorithms: string[];
   algorithmParams: Record<string, Record<string, unknown>>;
+  computeBackend: MLComputeBackend;
 }
 
 export function initialWizardState(
@@ -73,6 +75,7 @@ export function initialWizardState(
     },
     selectedAlgorithms: [],
     algorithmParams: {},
+    computeBackend: "auto",
   };
 }
 
@@ -123,7 +126,21 @@ export function buildExperimentPayload(state: WizardState): ExperimentConfigPayl
       algorithm,
       params: state.algorithmParams[algorithm] ?? {},
     })),
+    compute_backend: state.computeBackend,
   };
+}
+
+/** Selected algorithms that have a GPU implementation in the catalog. */
+export function gpuCapableAlgorithms(
+  catalog: MLCatalogResponse,
+  taskType: TaskType,
+  selectedAlgorithms: string[],
+): string[] {
+  const task = taskSpecFor(catalog, taskType);
+  const gpuSet = new Set(
+    (task?.algorithms ?? []).filter((spec) => spec.supports_gpu).map((spec) => spec.algorithm),
+  );
+  return selectedAlgorithms.filter((algorithm) => gpuSet.has(algorithm));
 }
 
 /**

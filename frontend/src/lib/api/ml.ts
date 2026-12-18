@@ -44,6 +44,8 @@ export interface AlgorithmSpec {
   description: string;
   params: AlgorithmParamSpec[];
   defaults: Record<string, unknown>;
+  /** True when a GPU backend exists for this algorithm (XGBoost today). */
+  supports_gpu: boolean;
 }
 
 export interface MetricSpec {
@@ -116,6 +118,8 @@ export interface AlgorithmSelection {
   params: Record<string, unknown>;
 }
 
+export type MLComputeBackend = "auto" | "cpu" | "gpu";
+
 export interface ExperimentConfigPayload {
   name: string;
   dataset_id: string;
@@ -125,6 +129,16 @@ export interface ExperimentConfigPayload {
   split: SplitConfig;
   preprocessing: PreprocessingConfig;
   algorithms: AlgorithmSelection[];
+  /** "auto" follows the global compute preference; cpu/gpu override it. */
+  compute_backend: MLComputeBackend;
+}
+
+export interface ComputePlan {
+  requested: string;
+  effective: "cpu" | "gpu";
+  fallback: boolean;
+  reason: string;
+  gpu_algorithms: string[];
 }
 
 export interface TargetInfo {
@@ -163,6 +177,7 @@ export interface ValidationResponse {
   features: FeatureInfo[];
   split: SplitSummary | null;
   available_classes: number | null;
+  compute: ComputePlan | null;
 }
 
 export interface AlgorithmConfig {
@@ -195,6 +210,8 @@ export interface ModelOut {
   artifact_filename: string | null;
   created_at: string | null;
   completed_at: string | null;
+  /** Backend that actually fitted the model ("cpu" | "gpu"), once trained. */
+  compute_backend: string | null;
 }
 
 export interface ExperimentSummary {
@@ -211,6 +228,8 @@ export interface ExperimentSummary {
   model_count: number;
   succeeded_models: number;
   failed_models: number;
+  /** Requested compute preference ("auto" | "cpu" | "gpu"). */
+  compute_backend: string;
 }
 
 export interface ExperimentDetail extends ExperimentSummary {
@@ -229,6 +248,7 @@ export interface ModelStatusOut {
   status: ModelStatusValue;
   duration_ms: number | null;
   error: string | null;
+  compute_backend: string | null;
 }
 
 export interface ExperimentStatus {

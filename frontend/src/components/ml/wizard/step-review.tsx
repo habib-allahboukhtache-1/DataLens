@@ -4,6 +4,7 @@ import {
   AlertCircle,
   AlertTriangle,
   CheckCircle2,
+  Cpu,
   Database,
   FlaskConical,
   Layers,
@@ -15,6 +16,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import type { MLCatalogResponse, ValidationResponse } from "@/lib/api/ml";
+import { BACKEND_LABELS } from "@/lib/compute";
 import {
   TASK_META,
   categoricalSummary,
@@ -183,6 +185,36 @@ export function StepReview({
         </div>
 
         <div className="space-y-4">
+          <SummarySection icon={Cpu} title="Compute" onEdit={() => onEdit("models")}>
+            <SummaryRow label="Requested" value={BACKEND_LABELS[state.computeBackend]} />
+            {validation?.compute ? (
+              <>
+                <SummaryRow
+                  label="Effective backend"
+                  value={validation.compute.effective === "gpu" ? "GPU (CUDA)" : "CPU"}
+                />
+                <SummaryRow
+                  label="GPU-capable models"
+                  value={validation.compute.gpu_algorithms.join(", ") || "none"}
+                />
+                <p
+                  className={
+                    validation.compute.fallback
+                      ? "mt-2 text-xs leading-relaxed text-warning"
+                      : "mt-2 text-xs leading-relaxed text-muted-foreground"
+                  }
+                >
+                  {validation.compute.reason}
+                </p>
+              </>
+            ) : (
+              <p className="text-xs text-muted-foreground">
+                Backend resolution is shown once validation runs. Every backend keeps a CPU
+                fallback.
+              </p>
+            )}
+          </SummarySection>
+
           <SummarySection
             icon={SlidersHorizontal}
             title="Preprocessing"
