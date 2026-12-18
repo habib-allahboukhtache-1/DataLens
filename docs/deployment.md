@@ -1,5 +1,10 @@
 # Deployment guide
 
+> For a complete zero-cost, step-by-step deployment (Oracle Always Free ARM VM,
+> DuckDNS, Caddy/HTTPS, Gemini free tier) see
+> [DEPLOYMENT_FROM_ZERO.md](DEPLOYMENT_FROM_ZERO.md). This document is the
+> general reference.
+
 DataWorkbench deploys as two services plus persistent storage:
 
 ```

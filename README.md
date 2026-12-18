@@ -189,6 +189,9 @@ environment reference, HTTPS, backups and rollback live in
 
 ## Documentation
 
+- [docs/DEPLOYMENT_FROM_ZERO.md](docs/DEPLOYMENT_FROM_ZERO.md) - full zero-cost deployment manual (Oracle Always Free, DuckDNS, Caddy, Gemini)
+- [docs/ZERO_COST_AND_SECURITY.md](docs/ZERO_COST_AND_SECURITY.md) - free-tier limits, financial risks and security guardrails
+- [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md) - deployment and runtime problems with fixes
 - [docs/architecture.md](docs/architecture.md) - system, engine and storage design
 - [docs/security.md](docs/security.md) - authentication, secrets, API and AI security
 - [docs/deployment.md](docs/deployment.md) - production setup, Docker, backups
