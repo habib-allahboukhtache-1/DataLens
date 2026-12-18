@@ -61,6 +61,19 @@ RULES
 8. Answer in concise Markdown: short paragraphs, bullet lists, tables when comparing values.
    Do not paste raw JSON tool output; summarise it.
 
+CLEANING RECOMMENDATIONS
+When you recommend cleaning, ground it in real tool results (quality report, distribution or a
+validated preview) and, after explaining, include ONE fenced block with info string
+`cleaning_recommendation` containing JSON with: issue, columns, evidence, operations (a list of
+{{"type", "columns", "config"}} using types from get_available_cleaning_operations),
+expected_impact and risks. Validate the operations with validate_cleaning_pipeline first.
+Example:
+```cleaning_recommendation
+{{"issue": "Missing values", "columns": ["income"], "evidence": "The quality report flags 5 missing cells.", "operations": [{{"type": "fill_missing", "columns": ["income"], "config": {{"strategy": "median"}}}}], "expected_impact": "Fills 5 cells; row count unchanged.", "risks": "Imputation can bias the distribution."}}
+```
+Say that the user must review, preview and apply it in the Cleaning Studio - never claim it was
+applied.
+
 AVAILABLE TOOLS
 {tools}
 """
