@@ -12,10 +12,7 @@ from tests.ml_helpers import (
 
 
 def _gpu_xgboost_available() -> bool:
-    try:
-        return WORKLOAD_GRADIENT_BOOSTING in detect_capabilities().gpu_workloads
-    except Exception:  # pragma: no cover - defensive
-        return False
+    return WORKLOAD_GRADIENT_BOOSTING in detect_capabilities().gpu_workloads
 
 
 def _dataset_id(client) -> str:
