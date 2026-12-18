@@ -733,6 +733,28 @@ hit the 7-day idle reclamation policy if it is not actually used).
 
 ---
 
+# Appendix A — ARM64 compatibility verification
+
+Verified in this repository with Docker buildx/QEMU emulation on an x86_64
+Windows host (the VM itself is native ARM64 and builds natively, which is
+faster than emulation).
+
+| Check | Result |
+|---|---|
+| aarch64 wheel resolution (polars, duckdb, numpy, scipy, scikit-learn, xgboost, argon2-cffi, pydantic-core, nvidia-nccl-cu13) | All resolve |
+| Backend image build (`linux/arm64`) | Verified (484 MB) |
+| Frontend image build (`linux/arm64`) | Verified |
+| Backend startup under ARM64 | Verified: `/api/v1/health` reported `status: ok` (database + storage ok) |
+| Frontend startup under ARM64 | Verified: HTTP 200 with the DataWorkbench markup |
+| ARM64 integration | Verified: CSV upload, profiling, quality report and correlations all succeeded |
+| Full pytest suite under ARM64 | **Not run**: QEMU emulation is far too slow; the suite runs natively on x86_64 |
+| GPU code on the VM | Not applicable (no GPU); CPU paths are used |
+| Model artifacts | joblib pipelines are CPU-pinned, architecture-independent Python/NumPy data |
+
+A genuine Linux-only bug was found and fixed during this verification
+(`detect_cpu` imported the Windows-only `winreg` module without guarding it),
+so profiling now works on Linux and ARM64.
+
 # Manual checklist (tick as you go)
 
 - [ ] GitHub commit to deploy identified
