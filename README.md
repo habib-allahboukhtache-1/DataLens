@@ -185,15 +185,19 @@ npm run lint
 npm run build
 ```
 
-The backend test suite (268 tests) covers storage/preview/profiling, every
+The backend test suite (306 tests) covers storage/preview/profiling, every
 cleaning transformation (deterministic numeric/count assertions), operation
 validation and ordering, preview aggregates vs sample truncation, pipeline
-persistence, atomic apply, failure cleanup and the cleaning HTTP endpoints, plus
-ML config validation, splitting/stratification reproducibility, train-only
+persistence, atomic apply, failure cleanup and the cleaning HTTP endpoints, ML
+config validation, splitting/stratification reproducibility, train-only
 preprocessing (leakage proofs), every classification/regression algorithm,
 metric edge cases, comparison ranking, artifact persistence/corruption
 handling, failed-model isolation, training budgets and the full ML HTTP
-workflow (classification + regression) end to end.
+workflow (classification + regression) end to end, plus compute hardware
+detection, backend resolution and fallback, GPU/CPU numerical consistency,
+benchmark measurement, compute settings persistence and per-model backend
+recording. GPU-specific tests skip automatically when the hardware or libraries
+are unavailable.
 
 ## API summary
 
