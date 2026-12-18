@@ -11,6 +11,7 @@ from pathlib import Path
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.api.middleware import install_auth_middleware, install_request_id_middleware
 from app.api.router import api_router
 from app.core.config import Settings
 from app.core.errors import register_error_handlers
@@ -22,11 +23,13 @@ from app.engines.ml import MLExperimentEngine
 from app.engines.polars_engine import PolarsPreviewEngine
 from app.engines.profiling import PolarsDatasetProfiler
 from app.repositories.assistant_repository import AssistantRepository
+from app.repositories.auth_repository import AuthRepository
 from app.repositories.compute_repository import ComputeRepository
 from app.repositories.dataset_repository import DatasetRepository
 from app.repositories.ml_repository import MLRepository
 from app.services.assistant_secrets import AssistantSecretStore
 from app.services.assistant_service import AssistantService
+from app.services.auth_service import AuthService
 from app.services.cleaning_service import CleaningService
 from app.services.compute_service import ComputeService
 from app.services.dataset_cache import DatasetFrameCache
@@ -87,6 +90,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         compute_service=compute_service,
         frame_cache=frame_cache,
     )
+    auth_repository = AuthRepository(settings.database_path)
+    auth_repository.init()
+    auth_service = AuthService(settings=settings, repository=auth_repository)
     assistant_repository = AssistantRepository(settings.database_path)
     assistant_repository.init()
     assistant_service = AssistantService(
@@ -122,7 +128,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.ml_service = ml_service
     app.state.compute_service = compute_service
     app.state.assistant_service = assistant_service
+    app.state.auth_service = auth_service
 
+    # Middleware order: CORS must stay outermost so preflight and error
+    # responses keep their CORS headers.
+    install_auth_middleware(app, settings, auth_service)
+    install_request_id_middleware(app)
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origin_list,

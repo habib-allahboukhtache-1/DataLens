@@ -4,6 +4,7 @@ from fastapi import Request
 
 from app.core.config import Settings
 from app.services.assistant_service import AssistantService
+from app.services.auth_service import AuthService
 from app.services.cleaning_service import CleaningService
 from app.services.compute_service import ComputeService
 from app.services.dataset_service import DatasetService
@@ -37,3 +38,7 @@ def get_compute_service(request: Request) -> ComputeService:
 
 def get_assistant_service(request: Request) -> AssistantService:
     return request.app.state.assistant_service
+
+
+def get_auth_service(request: Request) -> AuthService:
+    return request.app.state.auth_service

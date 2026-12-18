@@ -2,10 +2,20 @@
 
 from fastapi import APIRouter
 
-from app.api.routes import assistant, cleaning, compute, datasets, health, ml, profiling
+from app.api.routes import (
+    assistant,
+    auth,
+    cleaning,
+    compute,
+    datasets,
+    health,
+    ml,
+    profiling,
+)
 
 api_router = APIRouter(prefix="/api/v1")
 api_router.include_router(health.router)
+api_router.include_router(auth.router)
 api_router.include_router(datasets.router)
 api_router.include_router(profiling.router)
 api_router.include_router(cleaning.router)

@@ -16,6 +16,7 @@ def client(tmp_path):
         ml_artifacts_dir=tmp_path / "storage" / "ml_artifacts",
         dataset_cache_dir=tmp_path / "storage" / "cache",
         assistant_secrets_path=tmp_path / "data" / "assistant_secrets.json",
+        auth_required=False,  # existing tests exercise the API directly; auth has its own suite
         max_upload_bytes=1024 * 1024,
     )
     app = create_app(settings)

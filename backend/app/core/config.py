@@ -27,6 +27,15 @@ class Settings(BaseSettings):
     # Comma-separated list of allowed CORS origins for local development.
     cors_origins: str = "http://localhost:3000,http://127.0.0.1:3000"
 
+    # Authentication (single-user owner account). AUTH_REQUIRED=false is an
+    # explicit local-development escape hatch; production must keep it true.
+    auth_required: bool = True
+    auth_cookie_name: str = "dw_session"
+    auth_cookie_secure: bool | None = None  # None -> secure unless DEBUG
+    auth_session_ttl_hours: int = 168
+    auth_max_login_attempts: int = 5
+    auth_login_window_seconds: float = 900.0
+
     # Data locations (relative values are resolved against BACKEND_DIR).
     data_dir: Path = BACKEND_DIR / "data"
     database_path: Path = BACKEND_DIR / "data" / "workbench.db"

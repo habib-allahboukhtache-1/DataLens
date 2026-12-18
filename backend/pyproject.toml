@@ -19,6 +19,7 @@ dependencies = [
     "scikit-learn>=1.5",
     "joblib>=1.4",
     "xgboost>=3.3",
+    "argon2-cffi>=23.1",
 ]
 
 [project.optional-dependencies]
