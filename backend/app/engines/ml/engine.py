@@ -194,7 +194,13 @@ class MLExperimentEngine:
             data.numeric_columns,
             data.categorical_columns,
         )
-        estimator = build_estimator(data.task_type, algorithm, params, data.random_seed)
+        estimator = build_estimator(
+            data.task_type,
+            algorithm,
+            params,
+            data.random_seed,
+            n_jobs=self._settings.ml_n_jobs,
+        )
         pipeline = build_model_pipeline(preprocessor, estimator)
 
         started = perf_counter()

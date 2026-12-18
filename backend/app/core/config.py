@@ -61,6 +61,8 @@ class Settings(BaseSettings):
     ml_max_models_per_experiment: int = 6
     ml_max_estimators: int = 300
     ml_max_neighbors: int = 50
+    # Parallel workers for scikit-learn estimators (-1 = all logical cores).
+    ml_n_jobs: int = -1
     ml_max_training_seconds: float = 120.0
     ml_predictions_default_page_size: int = 25
     ml_predictions_max_page_size: int = 200

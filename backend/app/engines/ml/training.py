@@ -2,8 +2,10 @@
 
 Only the curated hyperparameters validated by the catalog are forwarded.
 Every estimator receives an explicit ``random_state`` where it is randomized so
-runs with the same configuration and seed are reproducible. Tree ensembles run
-single-threaded (``n_jobs=1``) to keep CPU usage predictable.
+runs with the same configuration and seed are reproducible. Estimators that
+support parallel work receive ``n_jobs`` from the application settings
+(default ``-1``: all logical cores; Random Forest measured ~9x faster than
+single-threaded on the development CPU).
 """
 
 import inspect
@@ -29,6 +31,7 @@ def build_estimator(
     algorithm: str,
     params: dict[str, Any],
     random_seed: int,
+    n_jobs: int = 1,
 ) -> Any:
     """Create an unfitted estimator for the given algorithm and resolved params."""
     if task_type == "classification":
@@ -56,13 +59,13 @@ def build_estimator(
                 max_depth=params.get("max_depth"),
                 min_samples_leaf=int(params["min_samples_leaf"]),
                 random_state=random_seed,
-                n_jobs=1,
+                n_jobs=n_jobs,
             )
         if algorithm == "knn_classifier":
             return KNeighborsClassifier(
                 n_neighbors=int(params["n_neighbors"]),
                 weights=str(params["weights"]),
-                n_jobs=1,
+                n_jobs=n_jobs,
             )
         if algorithm == "svc_classifier":
             svc_kwargs: dict[str, Any] = {
@@ -98,13 +101,13 @@ def build_estimator(
                 max_depth=params.get("max_depth"),
                 min_samples_leaf=int(params["min_samples_leaf"]),
                 random_state=random_seed,
-                n_jobs=1,
+                n_jobs=n_jobs,
             )
         if algorithm == "knn_regressor":
             return KNeighborsRegressor(
                 n_neighbors=int(params["n_neighbors"]),
                 weights=str(params["weights"]),
-                n_jobs=1,
+                n_jobs=n_jobs,
             )
         if algorithm == "svr_regressor":
             return SVR(

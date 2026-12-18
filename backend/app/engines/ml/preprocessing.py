@@ -65,11 +65,13 @@ def build_feature_matrix(
             values = series.cast(pl.Float64).fill_null(float("nan")).to_numpy()
             matrix[:, position] = values
         else:
-            cells = series.cast(pl.String).to_list()
-            for row_index, cell in enumerate(cells):
-                # NaN (not None) is scikit-learn's universal missing marker for
-                # both numeric and object arrays, so imputers handle it uniformly.
-                matrix[row_index, position] = np.nan if cell is None else cell
+            # Cast once, then replace nulls vectorised instead of looping over
+            # every cell in Python.
+            cells = series.cast(pl.String).to_numpy(allow_copy=True)
+            nulls = series.is_null().to_numpy()
+            # NaN (not None) is scikit-learn's universal missing marker for
+            # both numeric and object arrays, so imputers handle it uniformly.
+            matrix[:, position] = np.where(nulls, np.nan, cells)
     return matrix
 
 
