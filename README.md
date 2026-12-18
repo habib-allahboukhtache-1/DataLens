@@ -173,6 +173,12 @@ Copy the `.env.example` files (never commit a real `.env`):
   `GPU_MIN_ROWS` = 20000) and the internal Parquet read cache
   (`DATASET_CACHE_ENABLED` = true, `DATASET_CACHE_DIR` = storage/cache).
   Runtime compute changes are made on the Settings page.
+  Assistant defaults: `ASSISTANT_DEFAULT_PROVIDER` (ollama),
+  `ASSISTANT_DEFAULT_MODEL`, `ASSISTANT_TIMEOUT_SECONDS` (60),
+  `ASSISTANT_MAX_TOOL_STEPS` (4), `ASSISTANT_HISTORY_LIMIT` (20),
+  `ASSISTANT_SECRETS_PATH` (data/assistant_secrets.json) and the optional
+  `ASSISTANT_API_KEY` environment override. Runtime provider changes are made
+  on the Settings page; the key is stored server-side only.
 - `frontend/.env.local` — `NEXT_PUBLIC_API_BASE_URL`.
 
 Uploaded and generated files live in `backend/storage/datasets/`, trained ML
@@ -264,6 +270,18 @@ are unavailable.
 | `GET /api/v1/compute/benchmarks` | Benchmark history (newest first) |
 | `POST /api/v1/compute/benchmarks/run` | Run a suite and persist results → 201 |
 | `GET /api/v1/compute/benchmarks/{benchmark_id}` | One benchmark run with full results |
+| `GET /api/v1/assistant/providers` | Supported LLM providers (never keys) |
+| `GET /api/v1/assistant/settings` | Non-secret provider configuration + key status |
+| `PUT /api/v1/assistant/settings` | Update provider/model/base URL/sampling; write-only API key |
+| `POST /api/v1/assistant/providers/test` | Test a provider connection |
+| `GET /api/v1/assistant/tools` | Tool catalog available to the assistant |
+| `POST /api/v1/assistant/conversations` | Create a conversation (optional dataset context) |
+| `GET /api/v1/assistant/conversations` | List conversations (newest activity first) |
+| `GET /api/v1/assistant/conversations/{id}` | Conversation with paginated message history |
+| `PATCH /api/v1/assistant/conversations/{id}` | Rename or change/clear dataset context |
+| `DELETE /api/v1/assistant/conversations/{id}` | Delete a conversation and its messages |
+| `POST /api/v1/assistant/conversations/{id}/messages` | Send a message → complete reply |
+| `POST /api/v1/assistant/conversations/{id}/messages/stream` | SSE stream: meta/token/reset/tool_start/tool_result/done/error |
 
 Upload rules: `.csv` only, ≤ 50 MiB (configurable), streamed with size
 enforcement; stored under a server-generated UUID name (the client filename
