@@ -1,4 +1,13 @@
-import { apiDelete, apiGet, apiPatch, apiPost, apiPut, apiUrl, ApiError } from "./client";
+import {
+  apiDelete,
+  apiGet,
+  apiPatch,
+  apiPost,
+  apiPut,
+  apiUrl,
+  ApiError,
+  notifyUnauthorized,
+} from "./client";
 
 /** Types and data access for the AI Data Assistant (see backend/app/schemas/assistant.py). */
 
@@ -202,6 +211,7 @@ export interface AssistantStreamHandlers {
 }
 
 async function readError(response: Response): Promise<ApiError> {
+  if (response.status === 401) notifyUnauthorized();
   let message = `Request failed (${response.status}).`;
   let code = "request_failed";
   try {
@@ -233,6 +243,7 @@ export async function streamAssistantMessage(
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ content }),
         signal,
+        credentials: "include",
       },
     );
   } catch (error) {

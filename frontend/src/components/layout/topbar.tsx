@@ -1,10 +1,11 @@
 "use client";
 
-import { ChevronRight, Menu, Upload } from "lucide-react";
+import { ChevronRight, LogOut, Menu, Upload, UserRound } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 import { Button } from "@/components/ui/button";
+import { useAuthStatus, useLogout } from "@/lib/hooks/use-auth";
 import { useHealth } from "@/lib/hooks/use-datasets";
 import { cn } from "@/lib/utils";
 
@@ -68,6 +69,32 @@ function ApiStatus() {
   );
 }
 
+function AccountMenu() {
+  const statusQuery = useAuthStatus();
+  const logout = useLogout();
+  const status = statusQuery.data;
+  if (!status?.auth_required || !status.authenticated) return null;
+  return (
+    <div className="flex items-center gap-1.5">
+      <span className="hidden items-center gap-1.5 text-xs text-muted-foreground sm:inline-flex">
+        <UserRound className="size-3.5" aria-hidden />
+        {status.username}
+      </span>
+      <Button
+        type="button"
+        variant="ghost"
+        size="sm"
+        onClick={() => logout.mutate()}
+        disabled={logout.isPending}
+        aria-label="Sign out"
+      >
+        <LogOut aria-hidden />
+        <span className="hidden sm:inline">Sign out</span>
+      </Button>
+    </div>
+  );
+}
+
 export function Topbar({ onMenuClick }: { onMenuClick: () => void }) {
   const pathname = usePathname();
   const crumbs = useBreadcrumbs(pathname);
@@ -107,8 +134,9 @@ export function Topbar({ onMenuClick }: { onMenuClick: () => void }) {
         })}
       </nav>
 
-      <div className="ml-auto flex items-center gap-4">
+      <div className="ml-auto flex items-center gap-3">
         <ApiStatus />
+        <AccountMenu />
         {pathname !== "/datasets/new" ? (
           <Button asChild size="sm">
             <Link href="/datasets/new">

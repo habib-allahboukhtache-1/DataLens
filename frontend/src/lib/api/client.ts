@@ -41,7 +41,13 @@ function describeValidationIssues(issues: ValidationIssue[]): string {
   return parts.join("; ");
 }
 
+/** Event consumed by the auth gate to re-check the session after a 401. */
+export function notifyUnauthorized(): void {
+  if (typeof window !== "undefined") window.dispatchEvent(new Event("dw:unauthorized"));
+}
+
 async function parseError(response: Response): Promise<ApiError> {
+  if (response.status === 401) notifyUnauthorized();
   let message = `Request failed (${response.status}).`;
   let code = "request_failed";
   try {
@@ -65,7 +71,7 @@ async function parseError(response: Response): Promise<ApiError> {
 export async function apiGet<T>(path: string, signal?: AbortSignal): Promise<T> {
   let response: Response;
   try {
-    response = await fetch(apiUrl(path), { signal });
+    response = await fetch(apiUrl(path), { signal, credentials: "include" });
   } catch (err) {
     if (err instanceof DOMException && err.name === "AbortError") throw err;
     throw new ApiError(0, "network_error", "Could not reach the backend API. Is it running?");
@@ -108,6 +114,7 @@ async function apiSend<T>(
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),
       signal,
+      credentials: "include",
     });
   } catch (err) {
     if (err instanceof DOMException && err.name === "AbortError") throw err;
@@ -128,7 +135,11 @@ export function apiPatch<T>(path: string, body: unknown, signal?: AbortSignal): 
 export async function apiDelete(path: string, signal?: AbortSignal): Promise<void> {
   let response: Response;
   try {
-    response = await fetch(apiUrl(path), { method: "DELETE", signal });
+    response = await fetch(apiUrl(path), {
+      method: "DELETE",
+      signal,
+      credentials: "include",
+    });
   } catch (err) {
     if (err instanceof DOMException && err.name === "AbortError") throw err;
     throw new ApiError(0, "network_error", "Could not reach the backend API. Is it running?");
@@ -150,6 +161,7 @@ export function uploadDataset(
     form.append("file", file);
 
     xhr.open("POST", `${API_BASE_URL}/api/v1/datasets/upload`);
+    xhr.withCredentials = true;
     xhr.upload.onprogress = (event) => {
       if (event.lengthComputable) {
         onProgress?.(Math.round((event.loaded / event.total) * 100));
