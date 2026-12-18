@@ -3,6 +3,7 @@
 from fastapi import Request
 
 from app.core.config import Settings
+from app.services.assistant_service import AssistantService
 from app.services.cleaning_service import CleaningService
 from app.services.compute_service import ComputeService
 from app.services.dataset_service import DatasetService
@@ -32,3 +33,7 @@ def get_ml_service(request: Request) -> MLService:
 
 def get_compute_service(request: Request) -> ComputeService:
     return request.app.state.compute_service
+
+
+def get_assistant_service(request: Request) -> AssistantService:
+    return request.app.state.assistant_service

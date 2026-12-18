@@ -15,13 +15,18 @@ from app.api.router import api_router
 from app.core.config import Settings
 from app.core.errors import register_error_handlers
 from app.core.logging import configure_logging
+from app.engines.assistant import ContextBuilder, build_tool_registry
+from app.engines.assistant.context import DatasetContextBuilder, ExperimentContextBuilder
 from app.engines.cleaning import PolarsCleaningEngine
 from app.engines.ml import MLExperimentEngine
 from app.engines.polars_engine import PolarsPreviewEngine
 from app.engines.profiling import PolarsDatasetProfiler
+from app.repositories.assistant_repository import AssistantRepository
 from app.repositories.compute_repository import ComputeRepository
 from app.repositories.dataset_repository import DatasetRepository
 from app.repositories.ml_repository import MLRepository
+from app.services.assistant_secrets import AssistantSecretStore
+from app.services.assistant_service import AssistantService
 from app.services.cleaning_service import CleaningService
 from app.services.compute_service import ComputeService
 from app.services.dataset_cache import DatasetFrameCache
@@ -82,6 +87,23 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         compute_service=compute_service,
         frame_cache=frame_cache,
     )
+    assistant_repository = AssistantRepository(settings.database_path)
+    assistant_repository.init()
+    assistant_service = AssistantService(
+        settings=settings,
+        repository=assistant_repository,
+        secrets=AssistantSecretStore(settings.assistant_secrets_path),
+        registry=build_tool_registry(),
+        context_builder=ContextBuilder(
+            DatasetContextBuilder(dataset_service),
+            ExperimentContextBuilder(ml_service),
+            max_chars=settings.assistant_context_max_chars,
+        ),
+        dataset_service=dataset_service,
+        profiling_service=profiling_service,
+        cleaning_service=cleaning_service,
+        ml_service=ml_service,
+    )
 
     @asynccontextmanager
     async def lifespan(_: FastAPI):
@@ -99,6 +121,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.cleaning_service = cleaning_service
     app.state.ml_service = ml_service
     app.state.compute_service = compute_service
+    app.state.assistant_service = assistant_service
 
     app.add_middleware(
         CORSMiddleware,

@@ -61,6 +61,19 @@ class Settings(BaseSettings):
     # Automatic mode stays on CPU below this row count (transfer overhead).
     gpu_min_rows: int = 20_000
 
+    # AI Assistant. The API key never lives in Settings; it is read from
+    # ASSISTANT_API_KEY or the git-ignored secrets file below.
+    assistant_enabled: bool = True
+    assistant_default_provider: str = "ollama"
+    assistant_default_model: str = ""
+    assistant_default_base_url: str | None = None
+    assistant_timeout_seconds: float = 60.0
+    assistant_max_tool_steps: int = 4
+    assistant_max_message_chars: int = 8000
+    assistant_context_max_chars: int = 12000
+    assistant_history_limit: int = 20
+    assistant_secrets_path: Path = BACKEND_DIR / "data" / "assistant_secrets.json"
+
     # ML Laboratory limits (CPU only).
     ml_artifacts_dir: Path = BACKEND_DIR / "storage" / "ml_artifacts"
     ml_max_feature_columns: int = 200

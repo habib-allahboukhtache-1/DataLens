@@ -100,6 +100,14 @@ class Orchestrator:
         self._context = context_builder
         self._max_steps = max(1, max_tool_steps)
 
+    @property
+    def provider_name(self) -> str:
+        return self._provider.name
+
+    @property
+    def model_name(self) -> str:
+        return self._provider.model
+
     # ------------------------------------------------------------------ prompt
     def system_prompt(self, dataset_id: str | None, question: str) -> tuple[str, Any]:
         bundle = self._context.build(dataset_id, question)
