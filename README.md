@@ -4,6 +4,11 @@
 ML models, benchmark your hardware, and chat with a dataset-aware AI assistant that answers only
 from real computations.
 
+**Live demo:** <https://dataworkbench-frontend.onrender.com> · **Source:** <https://github.com/habib-allahboukhtache-1/DataLens>
+
+> The demo runs on Render's free tier: the first visit can take ~50 s (cold start) and its data
+> resets when the service restarts - it is a demo, not storage.
+
 ![AI Assistant grounded in real tool calls](docs/screenshots/ai-assistant.png)
 
 <p>
@@ -218,4 +223,4 @@ hardware. See [docs/testing.md](docs/testing.md).
 
 ## License
 
-No license file is included yet. Add one before distributing the project.
+MIT - see [LICENSE](LICENSE).
