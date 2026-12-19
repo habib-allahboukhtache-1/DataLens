@@ -223,3 +223,38 @@ def test_repository_init_is_idempotent_on_postgres(tmp_path, pg_database_url):
     settings = make_settings(tmp_path, pg_database_url)
     create_app(settings)
     create_app(settings)  # second startup must not fail on existing tables
+
+
+def test_sqlite_data_migrates_to_postgres_without_loss(tmp_path, pg_database_url):
+    from app.services.migration_service import migrate_sqlite_to_postgres
+
+    sqlite_settings = make_settings(
+        tmp_path,
+        None,
+        database_path=tmp_path / "legacy.db",
+        auth_required=False,
+    )
+    with TestClient(create_app(sqlite_settings)) as client:
+        dataset = upload_frame(client, make_classification_frame())
+        conversation = client.post(
+            "/api/v1/assistant/conversations", json={"title": "Legacy chat"}
+        ).json()
+
+    counts = migrate_sqlite_to_postgres(sqlite_settings.database_path, pg_database_url)
+    assert counts["datasets"] == 1
+    assert counts["assistant_conversations"] == 1
+
+    restored_settings = make_settings(tmp_path, pg_database_url, auth_required=False)
+    with TestClient(create_app(restored_settings)) as client:
+        listed = client.get("/api/v1/datasets").json()
+        assert [item["id"] for item in listed] == [dataset["id"]]
+        conversations = client.get("/api/v1/assistant/conversations").json()
+        assert [item["id"] for item in conversations] == [conversation["id"]]
+        # The source SQLite database is untouched.
+        assert sqlite_settings.database_path.is_file()
+
+    # A second migration into the same (now populated) target refuses to merge.
+    from app.services.migration_service import MigrationError
+
+    with pytest.raises(MigrationError, match="not empty"):
+        migrate_sqlite_to_postgres(sqlite_settings.database_path, pg_database_url)
